@@ -1,0 +1,12 @@
+{
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors https://vk.com https://*.vk.com https://*.vk.ru https://prod-app*.pages-ac.vk-apps.com;" }
+      ]
+    }
+  ]
+}
