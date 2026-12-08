@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>💘 LoveDive — Знакомства</title>
+    <title>💘 LoveDive — Знакомства VK</title>
     
     <!-- VK Mini Apps SDK -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/index.min.js"></script>
@@ -54,6 +54,7 @@
             const userInfo = await vkBridge.send("VKWebAppGetUserInfo");
             await signInWithVk(userInfo.id);
           } else {
+            console.log('VK Bridge not found, using anonymous auth');
             await signInAnonymously(auth);
           }
         } catch (error) {
@@ -78,7 +79,10 @@
       }
 
       onAuthStateChanged(auth, (user) => {
-        if (user && !window.currentUserId) window.currentUserId = user.uid;
+        if (user && !window.currentUserId) {
+            window.currentUserId = user.uid;
+            window.dispatchEvent(new CustomEvent('userAuthenticated'));
+        }
       });
 
       initVK();
@@ -157,6 +161,21 @@
             object-fit: cover;
         }
 
+        /* Fake Profile Badge */
+        .fake-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 5;
+        }
+
         .info-overlay {
             padding: 15px 20px;
             background: white;
@@ -188,22 +207,30 @@
             font-weight: 600;
             cursor: pointer;
             border: none;
-            transition: transform 0.1s;
+            transition: transform 0.1s, opacity 0.3s;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
         }
         .btn-action:active { transform: scale(0.96); }
+        
         .btn-skip { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(5px); }
         .btn-like { background: linear-gradient(90deg, #ff7eb3 0%, #ff758c 100%); color: white; box-shadow: 0 4px 15px rgba(255, 117, 140, 0.4); }
+        
+        /* Disabled state for fake profiles */
+        .btn-action.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(0.8);
+        }
 
         /* Compact Bottom Navigation */
         .bottom-nav {
             background: white;
             display: flex;
             justify-content: space-around;
-            padding: 8px 0 12px; /* Уменьшенные отступы */
+            padding: 8px 0 12px;
             border-radius: 20px 20px 0 0;
             box-shadow: 0 -5px 20px rgba(0,0,0,0.05);
             z-index: 100;
@@ -221,11 +248,11 @@
             align-items: center;
             color: #ccc;
             cursor: pointer;
-            font-size: 10px; /* Меньший шрифт */
+            font-size: 10px;
             gap: 2px;
         }
         .nav-item.active { color: #8e54a8; }
-        .nav-icon { font-size: 20px; /* Компактные иконки */ }
+        .nav-icon { font-size: 20px; }
 
         /* Sections Logic */
         .section { 
@@ -342,8 +369,8 @@
                 </div>
 
                 <div class="actions-area" id="action-buttons" style="display: none;">
-                    <button class="btn-action btn-skip" onclick="skipProfile()">✖ Пропустить</button>
-                    <button class="btn-action btn-like" onclick="likeProfile()">❤️ Лайк</button>
+                    <button class="btn-action btn-skip" id="btn-skip" onclick="skipProfile()">✖ Пропустить</button>
+                    <button class="btn-action btn-like" id="btn-like" onclick="likeProfile()">❤️ Лайк</button>
                 </div>
             </div>
 
@@ -421,25 +448,93 @@
     </div>
 
     <script>
+        // --- FAKE PROFILES DATA ---
+        const fakeProfiles = [
+            {
+                uid: 'fake_1',
+                isFake: true,
+                name: 'Анна',
+                age: 23,
+                city: 'Москва',
+                about: 'Люблю кофе, прогулки по набережной и хорошие фильмы. Ищу интересного собеседника ☕',
+                photoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                uid: 'fake_2',
+                isFake: true,
+                name: 'Максим',
+                age: 27,
+                city: 'Санкт-Петербург',
+                about: 'Фотограф, путешественник. Всегда открыт к новым знакомствам и приключениям 📸',
+                photoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                uid: 'fake_3',
+                isFake: true,
+                name: 'София',
+                age: 21,
+                city: 'Казань',
+                about: 'Студентка, увлекаюсь танцами и йогой. Мечтаю объехать весь мир 🌍',
+                photoUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                uid: 'fake_4',
+                isFake: true,
+                name: 'Артем',
+                age: 25,
+                city: 'Новосибирск',
+                about: 'IT-специалист, люблю горы и сноуборд. В свободное время играю на гитаре 🎸',
+                photoUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                uid: 'fake_5',
+                isFake: true,
+                name: 'Ксения',
+                age: 24,
+                city: 'Екатеринбург',
+                about: 'Дизайнер интерьеров. Ценю искренность и чувство юмора. Люблю кошек 🐱',
+                photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80'
+            }
+        ];
+
         let profiles = [];
         let currentIndex = 0;
         let settings = { gender: 'all' };
+
+        // Utility: Shuffle Array (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
 
         window.addEventListener('userAuthenticated', () => checkUser());
 
         async function checkUser() {
             if (!window.currentUserId) return;
             
-            const ref = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
-            const snap = await window.firebaseGet(ref);
-            
-            if (!snap.exists()) {
-                switchTab('profile', true); 
-            } else {
-                loadSettings();
-                loadProfiles();
-                loadMatches();
-                document.getElementById('bottom-nav').classList.remove('hidden');
+            try {
+                const ref = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
+                // Add timeout to prevent hanging forever
+                const snap = await Promise.race([
+                    window.firebaseGet(ref),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000))
+                ]);
+                
+                if (!snap.exists()) {
+                    switchTab('profile', true); 
+                } else {
+                    loadSettings();
+                    loadProfiles();
+                    loadMatches();
+                    document.getElementById('bottom-nav').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Check user error:', error);
+                // Fallback to profile if DB fails
+                switchTab('profile', true);
             }
         }
 
@@ -476,63 +571,92 @@
 
             const data = { name, age: parseInt(age), city, about, updatedAt: Date.now() };
             
-            await window.firebaseSet(
-                window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`), 
-                data
-            );
-            
-            await window.firebaseSet(
-                window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`), 
-                { gender: genderPref }
-            );
+            try {
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`), 
+                    data
+                );
+                
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`), 
+                    { gender: genderPref }
+                );
 
-            switchTab('cards');
+                switchTab('cards');
+            } catch (error) {
+                alert('Ошибка сохранения. Проверьте интернет.');
+            }
         }
 
         async function loadSettings() {
-            const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`));
-            if (snap.exists()) {
-                settings = snap.val();
-            }
+            try {
+                const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`));
+                if (snap.exists()) {
+                    settings = snap.val();
+                }
+            } catch (e) { console.error(e); }
         }
 
         async function loadProfiles() {
             const wrapper = document.getElementById('cards-wrapper');
             const actions = document.getElementById('action-buttons');
             
-            const myProfile = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`));
-            if (!myProfile.exists()) {
-                wrapper.innerHTML = `<div class="card-container"><div class="empty-message"><h3>Сначала создайте анкету</h3></div></div>`;
-                actions.style.display = 'none';
+            if (!window.currentUserId) {
+                wrapper.innerHTML = '<div class="loading-spinner">Ожидание авторизации...</div>';
+                setTimeout(loadProfiles, 1000);
                 return;
             }
-
-            wrapper.innerHTML = '<div class="loading-spinner">Поиск людей...</div>';
             
-            const usersSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, 'users'));
-            if (!usersSnap.exists()) {
-                showEmptyState(wrapper, actions);
-                return;
-            }
+            try {
+                const myProfile = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`));
+                if (!myProfile.exists()) {
+                    wrapper.innerHTML = `<div class="card-container"><div class="empty-message"><h3>Сначала создайте анкету</h3><button class="btn-save-large" style="margin-top:10px" onclick="switchTab('profile')">Заполнить</button></div></div>`;
+                    actions.style.display = 'none';
+                    return;
+                }
 
-            profiles = [];
-            const allUsers = usersSnap.val();
-            
-            for (const [uid, data] of Object.entries(allUsers)) {
-                if (uid === window.currentUserId) continue;
-                if (!data.profile) continue;
+                wrapper.innerHTML = '<div class="loading-spinner">Поиск людей...</div>';
                 
-                const statusSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${uid}`));
-                if (statusSnap.exists()) continue;
+                // 1. Get Real Users with Timeout
+                let realProfiles = [];
+                try {
+                    const usersSnap = await Promise.race([
+                        window.firebaseGet(window.firebaseRef(window.firebaseDatabase, 'users')),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('DB Timeout')), 5000))
+                    ]);
 
-                profiles.push({ uid, ...data.profile });
-            }
+                    if (usersSnap.exists()) {
+                        const allUsers = usersSnap.val();
+                        for (const [uid, data] of Object.entries(allUsers)) {
+                            if (uid === window.currentUserId) continue;
+                            if (!data.profile) continue;
+                            
+                            const statusSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${uid}`));
+                            if (statusSnap.exists()) continue;
 
-            if (profiles.length === 0) {
-                showEmptyState(wrapper, actions);
-            } else {
-                currentIndex = 0;
-                renderCard(wrapper, actions);
+                            realProfiles.push({ uid, ...data.profile, isFake: false });
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Could not load real users:', err);
+                }
+
+                // 2. Combine with Fake Profiles
+                let combinedProfiles = [...realProfiles, ...fakeProfiles];
+
+                // 3. Shuffle them randomly
+                combinedProfiles = shuffleArray(combinedProfiles);
+
+                if (combinedProfiles.length === 0) {
+                    showEmptyState(wrapper, actions);
+                } else {
+                    profiles = combinedProfiles;
+                    currentIndex = 0;
+                    renderCard(wrapper, actions);
+                }
+            } catch (error) {
+                console.error('Load profiles error:', error);
+                wrapper.innerHTML = `<div class="empty-message"><h3>Ошибка загрузки 😕</h3><p>Проверьте соединение</p><button class="btn-save-large" style="margin-top:10px" onclick="loadProfiles()">Повторить</button></div>`;
             }
         }
 
@@ -555,12 +679,17 @@
             }
 
             const p = profiles[currentIndex];
+            const isFake = p.isFake;
+            
             const photoHtml = p.photoUrl 
                 ? `<img src="${p.photoUrl}" alt="photo">` 
                 : `<div class="photo-area" style="display:flex;align-items:center;justify-content:center;background:#ddd;color:#fff;font-size:60px;">${p.name[0]}</div>`;
 
+            const fakeBadge = isFake ? `<div class="fake-badge">🤖 Демо анкета</div>` : '';
+
             wrapper.innerHTML = `
                 <div class="card-container">
+                    ${fakeBadge}
                     <div class="photo-area">
                         ${p.photoUrl ? photoHtml : ''}
                     </div>
@@ -571,71 +700,94 @@
                     </div>
                 </div>
             `;
+            
             actions.style.display = 'flex';
+            
+            // Disable buttons for fake profiles
+            const btnSkip = document.getElementById('btn-skip');
+            const btnLike = document.getElementById('btn-like');
+            
+            if (isFake) {
+                btnSkip.classList.add('disabled');
+                btnLike.classList.add('disabled');
+                btnSkip.onclick = () => alert('Это демо-анкета. Заполните свой профиль, чтобы видеть реальных людей!');
+                btnLike.onclick = () => alert('Это демо-анкета. Заполните свой профиль, чтобы видеть реальных людей!');
+            } else {
+                btnSkip.classList.remove('disabled');
+                btnLike.classList.remove('disabled');
+                btnSkip.onclick = skipProfile;
+                btnLike.onclick = likeProfile;
+            }
         }
 
         async function likeProfile() {
             if (currentIndex >= profiles.length) return;
             const targetId = profiles[currentIndex].uid;
 
-            await window.firebaseSet(
-                window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`),
-                { status: 'liked', time: Date.now() }
-            );
+            try {
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`),
+                    { status: 'liked', time: Date.now() }
+                );
 
-            const mutual = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${targetId}/${window.currentUserId}`));
-            if (mutual.exists() && mutual.val().status === 'liked') {
-                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}/${targetId}`), { time: Date.now() });
-                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${targetId}/${window.currentUserId}`), { time: Date.now() });
-                alert(`🎉 У вас мэтч с ${profiles[currentIndex].name}!`);
-            }
+                const mutual = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${targetId}/${window.currentUserId}`));
+                if (mutual.exists() && mutual.val().status === 'liked') {
+                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}/${targetId}`), { time: Date.now() });
+                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${targetId}/${window.currentUserId}`), { time: Date.now() });
+                    alert(`🎉 У вас мэтч с ${profiles[currentIndex].name}!`);
+                }
 
-            currentIndex++;
-            renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
+                currentIndex++;
+                renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
+            } catch (e) { alert('Ошибка лайка'); }
         }
 
         async function skipProfile() {
             if (currentIndex >= profiles.length) return;
             const targetId = profiles[currentIndex].uid;
             
-            await window.firebaseSet(
-                window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`),
-                { status: 'skipped', time: Date.now() }
-            );
+            try {
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`),
+                    { status: 'skipped', time: Date.now() }
+                );
 
-            currentIndex++;
-            renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
+                currentIndex++;
+                renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
+            } catch (e) { alert('Ошибка пропуска'); }
         }
 
         async function loadMatches() {
             const container = document.getElementById('matches-container');
-            const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}`));
-            
-            if (!snap.exists()) {
-                container.innerHTML = `<div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>`;
-                return;
-            }
-
-            container.innerHTML = '';
-            const matches = snap.val();
-            
-            for (const [uid] of Object.entries(matches)) {
-                const profSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${uid}/profile`));
-                if (profSnap.exists()) {
-                    const p = profSnap.val();
-                    const div = document.createElement('div');
-                    div.className = 'match-item';
-                    const bg = p.photoUrl ? `background-image: url(${p.photoUrl}); background-size: cover;` : 'background: #8e54a8;';
-                    div.innerHTML = `
-                        <div class="match-avatar" style="${bg}">${!p.photoUrl ? p.name[0] : ''}</div>
-                        <div>
-                            <div style="font-weight:bold; font-size: 15px;">${p.name}, ${p.age}</div>
-                            <div style="font-size:12px; color:#888;">📍 ${p.city}</div>
-                        </div>
-                    `;
-                    container.appendChild(div);
+            try {
+                const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}`));
+                
+                if (!snap.exists()) {
+                    container.innerHTML = `<div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>`;
+                    return;
                 }
-            }
+
+                container.innerHTML = '';
+                const matches = snap.val();
+                
+                for (const [uid] of Object.entries(matches)) {
+                    const profSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${uid}/profile`));
+                    if (profSnap.exists()) {
+                        const p = profSnap.val();
+                        const div = document.createElement('div');
+                        div.className = 'match-item';
+                        const bg = p.photoUrl ? `background-image: url(${p.photoUrl}); background-size: cover;` : 'background: #8e54a8;';
+                        div.innerHTML = `
+                            <div class="match-avatar" style="${bg}">${!p.photoUrl ? p.name[0] : ''}</div>
+                            <div>
+                                <div style="font-weight:bold; font-size: 15px;">${p.name}, ${p.age}</div>
+                                <div style="font-size:12px; color:#888;">📍 ${p.city}</div>
+                            </div>
+                        `;
+                        container.appendChild(div);
+                    }
+                }
+            } catch (e) { console.error(e); }
         }
     </script>
 </body>
