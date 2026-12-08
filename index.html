@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>💘 LoveDive — Знакомства VK</title>
     
-    <!-- ИСПРАВЛЕНИЕ 1: Более стабильная ссылка на VK Bridge -->
+    <!-- VK Mini Apps SDK -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     
     <!-- Firebase Configuration -->
@@ -14,10 +14,8 @@
       import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
       import { getDatabase, ref, set, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-      // ВНИМАНИЕ: Если этот ключ не работает (ошибка configuration-not-found),
-      // вам нужно создать новый проект в Firebase Console и вставить сюда новые данные.
       const firebaseConfig = {
-        apiKey: "AIzaSyCfkh_JtqAqhZmZf_wmq35cytHkwzCq7bA", 
+        apiKey: "AIzaSyCfkh_JtqAqhZmZf_wmq35cytHkwzCq7bA",
         authDomain: "lovedive-5b943.firebaseapp.com",
         databaseURL: "https://lovedive-5b943-default-rtdb.firebaseio.com",
         projectId: "lovedive-5b943",
@@ -42,8 +40,7 @@
         window.firebaseGet = get;
         window.firebaseUpdate = update;
       } catch (e) {
-        console.error("FATAL: Firebase config invalid or project deleted.", e);
-        alert("Ошибка инициализации Firebase. Проверьте API Key в коде.");
+        console.error("FATAL: Firebase config invalid.", e);
       }
       
       window.vkBridge = null;
@@ -57,11 +54,9 @@
             const userInfo = await vkBridge.send("VKWebAppGetUserInfo");
             await signInWithVk(userInfo.id);
           } else {
-            console.log('VK Bridge not found, using anonymous auth');
             await signInAnonymously(auth);
           }
         } catch (error) {
-          console.error('Init error:', error);
           try { await signInAnonymously(auth); } catch (e) {}
         }
       }
@@ -78,9 +73,7 @@
             await update(userRef, { lastActive: Date.now() });
           }
           window.dispatchEvent(new CustomEvent('userAuthenticated'));
-        } catch (error) { 
-            console.error(error); 
-        }
+        } catch (error) { console.error(error); }
       }
 
       if (auth) {
@@ -95,37 +88,45 @@
     </script>
     
     <style>
-        /* ... (стили остаются такими же, как в предыдущем ответе) ... */
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: linear-gradient(135deg, #6a82fb 0%, #8e54a8 100%); min-height: 100vh; color: #333; overflow: hidden; }
         .app-container { max-width: 480px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; }
         .header { text-align: center; padding: 15px 0 5px; color: white; z-index: 10; flex-shrink: 0; }
         .header h1 { font-size: 24px; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         .main-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px 20px; position: relative; overflow: hidden; }
-        .card-container { width: 100%; max-width: 360px; background: white; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+        
+        /* Card Style */
+        .card-container { width: 100%; max-width: 360px; background: white; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; position: relative; display: flex; flex-direction: column; transition: transform 0.3s ease; }
         .photo-area { width: 100%; height: 350px; background: #f0f0f0; position: relative; }
         .photo-area img { width: 100%; height: 100%; object-fit: cover; }
-        .fake-badge { position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); color: white; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 5; }
         .info-overlay { padding: 15px 20px; background: white; }
         .user-name { font-size: 22px; font-weight: bold; color: #333; margin-bottom: 4px; }
         .user-details { font-size: 15px; color: #666; margin-bottom: 8px; }
         .user-bio { font-size: 14px; color: #888; line-height: 1.4; }
+        
         .empty-message { text-align: center; padding: 30px 20px; color: #555; }
         .empty-message h3 { font-size: 18px; margin-bottom: 8px; }
         .empty-message p { font-size: 14px; color: #777; }
+
+        /* Action Buttons */
         .actions-area { width: 100%; max-width: 360px; display: flex; gap: 15px; margin-top: 20px; flex-shrink: 0; }
         .btn-action { flex: 1; padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; transition: transform 0.1s, opacity 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .btn-action:active { transform: scale(0.96); }
         .btn-skip { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(5px); }
         .btn-like { background: linear-gradient(90deg, #ff7eb3 0%, #ff758c 100%); color: white; box-shadow: 0 4px 15px rgba(255, 117, 140, 0.4); }
-        .btn-action.disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.8); }
+
+        /* Bottom Navigation */
         .bottom-nav { background: white; display: flex; justify-content: space-around; padding: 8px 0 12px; border-radius: 20px 20px 0 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); z-index: 100; flex-shrink: 0; transition: transform 0.3s ease; }
         .bottom-nav.hidden { transform: translateY(100%); }
         .nav-item { display: flex; flex-direction: column; align-items: center; color: #ccc; cursor: pointer; font-size: 10px; gap: 2px; }
         .nav-item.active { color: #8e54a8; }
         .nav-icon { font-size: 20px; }
+
+        /* Sections */
         .section { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; }
         .section.active { display: flex; }
+
+        /* Profile Form */
         .profile-section.full-screen { justify-content: flex-start; padding: 0; }
         .form-container-full { background: white; width: 100%; height: 100%; padding: 25px 20px; overflow-y: auto; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.1); }
         .form-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 25px; color: #333; }
@@ -140,6 +141,8 @@
         .radio-option input:checked + .radio-label { background: #8e54a8; color: white; border-color: #8e54a8; }
         .btn-save-large { width: 100%; padding: 16px; background: linear-gradient(90deg, #ff7eb3 0%, #ff758c 100%); color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; margin-top: auto; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 117, 140, 0.3); }
         .btn-save-large:disabled { background: #ccc; cursor: wait; }
+
+        /* Matches List */
         .matches-list { width: 100%; max-width: 360px; background: white; border-radius: 24px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow-y: auto; max-height: 60vh; }
         .match-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
         .match-avatar { width: 50px; height: 50px; border-radius: 50%; background: #eee; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; font-weight: bold; }
@@ -150,39 +153,48 @@
     <div class="app-container">
         <div class="header"><h1>💘 LoveDive</h1></div>
         <div class="main-content">
+            <!-- CARDS SECTION -->
             <div id="cards-section" class="section active">
                 <div id="cards-wrapper" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
                     <div class="loading-spinner">Загрузка анкет...</div>
                 </div>
                 <div class="actions-area" id="action-buttons" style="display: none;">
-                    <button class="btn-action btn-skip" id="btn-skip" onclick="skipProfile()">✖ Пропустить</button>
-                    <button class="btn-action btn-like" id="btn-like" onclick="likeProfile()">❤️ Лайк</button>
+                    <button class="btn-action btn-skip" onclick="skipProfile()">✖ Пропустить</button>
+                    <button class="btn-action btn-like" onclick="likeProfile()">❤️ Лайк</button>
                 </div>
             </div>
+
+            <!-- PROFILE SECTION -->
             <div id="profile-section" class="section profile-section full-screen">
                 <div class="form-container-full">
-                    <div class="form-title">👤 Ваша анкета</div>
+                    <div class="form-title">👤 Заполните анкету</div>
                     <div class="form-group"><label class="form-label">Имя</label><input type="text" id="p-name" class="form-input-large" placeholder="Как вас зовут?"></div>
                     <div class="form-group"><label class="form-label">Возраст</label><input type="number" id="p-age" class="form-input-large" placeholder="Сколько вам лет?"></div>
                     <div class="form-group"><label class="form-label">Город</label><input type="text" id="p-city" class="form-input-large" placeholder="Откуда вы?"></div>
                     <div class="form-group"><label class="form-label">О себе</label><input type="text" id="p-about" class="form-input-large" placeholder="Пару слов о себе..."></div>
+                    <div class="form-group"><label class="form-label">Интересы</label><input type="text" id="p-interests" class="form-input-large" placeholder="Музыка, спорт..."></div>
+                    
                     <div style="margin-top: 5px; margin-bottom: 15px;">
-                        <label class="form-label">Кого ищем?</label>
+                        <label class="form-label">⚙️ Кого ищем?</label>
                         <div class="radio-group">
-                            <div class="radio-option"><input type="radio" name="gender" id="g-f" value="female"><label class="radio-label" for="g-f">Девушек</label></div>
-                            <div class="radio-option"><input type="radio" name="gender" id="g-m" value="male"><label class="radio-label" for="g-m">Парней</label></div>
-                            <div class="radio-option"><input type="radio" name="gender" id="g-a" value="all" checked><label class="radio-label" for="g-a">Всех</label></div>
+                            <div class="radio-option"><input type="radio" name="gender" id="g-f" value="female"><label class="radio-label" for="g-f">👩 Девушек</label></div>
+                            <div class="radio-option"><input type="radio" name="gender" id="g-m" value="male"><label class="radio-label" for="g-m">👨 Парней</label></div>
+                            <div class="radio-option"><input type="radio" name="gender" id="g-a" value="all" checked><label class="radio-label" for="g-a">✨ Всех</label></div>
                         </div>
                     </div>
-                    <button class="btn-save-large" id="btn-save" onclick="saveProfile()">Сохранить и начать поиск</button>
+                    <button class="btn-save-large" id="btn-save" onclick="saveProfile()">Сохранить и начать</button>
                 </div>
             </div>
+
+            <!-- MATCHES SECTION -->
             <div id="matches-section" class="section">
                 <div class="matches-list" id="matches-container">
-                    <div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты, чтобы найти пару!</p></div>
+                    <div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>
                 </div>
             </div>
         </div>
+
+        <!-- BOTTOM NAVIGATION -->
         <div class="bottom-nav" id="bottom-nav">
             <div class="nav-item active" onclick="switchTab('cards')"><div class="nav-icon">🔥</div><div>Анкеты</div></div>
             <div class="nav-item" onclick="switchTab('matches')"><div class="nav-icon">💬</div><div>Мэтчи</div></div>
@@ -191,58 +203,35 @@
     </div>
 
     <script>
-        const fakeProfiles = [
-            { uid: 'fake_1', isFake: true, name: 'Анна', age: 23, city: 'Москва', about: 'Люблю кофе и прогулки ☕', photoUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
-            { uid: 'fake_2', isFake: true, name: 'Максим', age: 27, city: 'СПб', about: 'Фотограф и путешественник 📸', photoUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' },
-            { uid: 'fake_3', isFake: true, name: 'София', age: 21, city: 'Казань', about: 'Танцы и йога 🌍', photoUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80' }
-        ];
-
+        // NO FAKE PROFILES HERE - ONLY REAL USERS
         let profiles = [];
         let currentIndex = 0;
-        let settings = { gender: 'all' };
-
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
 
         window.addEventListener('userAuthenticated', () => checkUser());
 
         async function checkUser() {
             if (!window.currentUserId || !window.firebaseDatabase) {
-                // Если Firebase не инициализировался, просто показываем профиль для вида
                 switchTab('profile', true);
                 return;
             }
-            
             try {
-                const ref = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
                 const snap = await Promise.race([
-                    window.firebaseGet(ref),
+                    window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`)),
                     new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000))
                 ]);
                 
-                if (!snap.exists()) {
-                    switchTab('profile', true); 
-                } else {
-                    loadSettings();
+                if (!snap.exists()) switchTab('profile', true); 
+                else {
                     loadProfiles();
                     loadMatches();
                     document.getElementById('bottom-nav').classList.remove('hidden');
                 }
-            } catch (error) {
-                console.error('Check user error:', error);
-                switchTab('profile', true);
-            }
+            } catch (error) { switchTab('profile', true); }
         }
 
         function switchTab(tab, isFirstTime = false) {
             document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            
             document.getElementById(`${tab}-section`).classList.add('active');
             
             const navs = document.querySelectorAll('.nav-item');
@@ -267,40 +256,21 @@
             const genderPref = document.querySelector('input[name="gender"]:checked').value;
 
             if (!name || !age || !city) return alert('Заполните имя, возраст и город!');
-
-            if (!window.firebaseDatabase) {
-                alert("База данных не подключена. Проверьте API Key.");
-                return;
-            }
+            if (!window.firebaseDatabase) return alert("База данных не подключена.");
 
             btn.disabled = true;
             btn.innerText = 'Сохранение...';
 
             try {
-                await window.firebaseSet(
-                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`), 
-                    { name, age: parseInt(age), city, about, updatedAt: Date.now() }
-                );
-                await window.firebaseSet(
-                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`), 
-                    { gender: genderPref }
-                );
+                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`), { name, age: parseInt(age), city, about, updatedAt: Date.now() });
+                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`), { gender: genderPref });
                 switchTab('cards');
             } catch (error) {
-                console.error(error);
-                alert('❌ Ошибка сохранения. Проверьте Rules в Firebase (.write: true) и интернет.');
+                alert('❌ Ошибка сохранения. Проверьте Rules в Firebase.');
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'Сохранить и начать поиск';
+                btn.innerText = 'Сохранить и начать';
             }
-        }
-
-        async function loadSettings() {
-            if (!window.firebaseDatabase) return;
-            try {
-                const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`));
-                if (snap.exists()) settings = snap.val();
-            } catch (e) {}
         }
 
         async function loadProfiles() {
@@ -308,10 +278,7 @@
             const actions = document.getElementById('action-buttons');
             
             if (!window.currentUserId || !window.firebaseDatabase) {
-                // Fallback to fake profiles only if DB is down
-                profiles = [...fakeProfiles];
-                currentIndex = 0;
-                renderCard(wrapper, actions);
+                showEmptyState(wrapper, actions);
                 return;
             }
             
@@ -331,34 +298,25 @@
                         window.firebaseGet(window.firebaseRef(window.firebaseDatabase, 'users')),
                         new Promise((_, reject) => setTimeout(() => reject(new Error('DB Timeout')), 5000))
                     ]);
-
                     if (usersSnap.exists()) {
-                        const allUsers = usersSnap.val();
-                        for (const [uid, data] of Object.entries(allUsers)) {
+                        for (const [uid, data] of Object.entries(usersSnap.val())) {
                             if (uid === window.currentUserId || !data.profile) continue;
                             const statusSnap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${uid}`));
                             if (statusSnap.exists()) continue;
-                            realProfiles.push({ uid, ...data.profile, isFake: false });
+                            realProfiles.push({ uid, ...data.profile });
                         }
                     }
-                } catch (err) { console.warn('Could not load real users:', err); }
+                } catch (err) { console.warn('Real users load failed:', err); }
 
-                let combinedProfiles = [...realProfiles, ...fakeProfiles];
-                combinedProfiles = shuffleArray(combinedProfiles);
-
-                if (combinedProfiles.length === 0) {
-                    showEmptyState(wrapper, actions);
-                } else {
-                    profiles = combinedProfiles;
+                // ONLY REAL PROFILES NOW
+                if (realProfiles.length === 0) showEmptyState(wrapper, actions);
+                else {
+                    profiles = realProfiles;
                     currentIndex = 0;
                     renderCard(wrapper, actions);
                 }
             } catch (error) {
-                console.error('Load profiles error:', error);
-                // Show fake profiles as fallback
-                profiles = [...fakeProfiles];
-                currentIndex = 0;
-                renderCard(wrapper, actions);
+                showEmptyState(wrapper, actions);
             }
         }
 
@@ -374,17 +332,12 @@
             }
 
             const p = profiles[currentIndex];
-            const isFake = p.isFake;
-            
             const photoHtml = p.photoUrl 
                 ? `<img src="${p.photoUrl}" alt="photo">` 
                 : `<div class="photo-area" style="display:flex;align-items:center;justify-content:center;background:#ddd;color:#fff;font-size:60px;">${p.name[0]}</div>`;
 
-            const fakeBadge = isFake ? `<div class="fake-badge">🤖 Демо</div>` : '';
-
             wrapper.innerHTML = `
                 <div class="card-container">
-                    ${fakeBadge}
                     <div class="photo-area">${p.photoUrl ? photoHtml : ''}</div>
                     <div class="info-overlay">
                         <div class="user-name">${p.name}, ${p.age}</div>
@@ -393,46 +346,32 @@
                     </div>
                 </div>
             `;
-            
             actions.style.display = 'flex';
-            
-            const btnSkip = document.getElementById('btn-skip');
-            const btnLike = document.getElementById('btn-like');
-            
-            if (isFake) {
-                btnSkip.classList.add('disabled');
-                btnLike.classList.add('disabled');
-                btnSkip.onclick = () => alert('Это демо-анкета.');
-                btnLike.onclick = () => alert('Это демо-анкета.');
-            } else {
-                btnSkip.classList.remove('disabled');
-                btnLike.classList.remove('disabled');
-                btnSkip.onclick = skipProfile;
-                btnLike.onclick = likeProfile;
-            }
         }
 
         async function likeProfile() {
             if (currentIndex >= profiles.length || !window.firebaseDatabase) return;
-            const targetId = profiles[currentIndex].uid;
+            const target = profiles[currentIndex];
+
             try {
-                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`), { status: 'liked', time: Date.now() });
-                const mutual = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${targetId}/${window.currentUserId}`));
+                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${target.uid}`), { status: 'liked', time: Date.now() });
+                const mutual = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `likes/${target.uid}/${window.currentUserId}`));
                 if (mutual.exists() && mutual.val().status === 'liked') {
-                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}/${targetId}`), { time: Date.now() });
-                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${targetId}/${window.currentUserId}`), { time: Date.now() });
-                    alert(`🎉 Мэтч с ${profiles[currentIndex].name}!`);
+                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}/${target.uid}`), { time: Date.now() });
+                    await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `matches/${target.uid}/${window.currentUserId}`), { time: Date.now() });
+                    alert(`🎉 Мэтч с ${target.name}!`);
                 }
                 currentIndex++;
                 renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
-            } catch (e) { alert('Ошибка лайка (проверьте Rules).'); }
+            } catch (e) { alert('Ошибка лайка. Проверьте подключение.'); }
         }
 
         async function skipProfile() {
             if (currentIndex >= profiles.length || !window.firebaseDatabase) return;
-            const targetId = profiles[currentIndex].uid;
+            const target = profiles[currentIndex];
+
             try {
-                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetId}`), { status: 'skipped', time: Date.now() });
+                await window.firebaseSet(window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${target.uid}`), { status: 'skipped', time: Date.now() });
                 currentIndex++;
                 renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
             } catch (e) { alert('Ошибка пропуска.'); }
@@ -440,10 +379,11 @@
 
         async function loadMatches() {
             const container = document.getElementById('matches-container');
-            if (!window.firebaseDatabase) {
+            if (!window.firebaseDatabase || !window.currentUserId) {
                 container.innerHTML = `<div class="empty-message"><h3>База данных недоступна</h3></div>`;
                 return;
             }
+            
             try {
                 const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}`));
                 if (!snap.exists()) {
@@ -459,7 +399,7 @@
                         const div = document.createElement('div');
                         div.className = 'match-item';
                         const bg = p.photoUrl ? `background-image: url(${p.photoUrl}); background-size: cover;` : 'background: #8e54a8;';
-                        div.innerHTML = `<div class="match-avatar" style="${bg}">${!p.photoUrl ? p.name[0] : ''}</div><div><div style="font-weight:bold; font-size: 15px;">${p.name}, ${p.age}</div><div style="font-size:12px; color:#888;">📍 ${p.city}</div></div>`;
+                        div.innerHTML = `<div class="match-avatar" style="${bg}">${!p.photoUrl ? p.name[0] : ''}</div><div><div style="font-weight:bold;">${p.name}, ${p.age}</div><div style="font-size:12px; color:#888;">📍 ${p.city}</div></div>`;
                         container.appendChild(div);
                     }
                 }
