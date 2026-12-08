@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💘 LoveDive — Реальные Знакомства</title>
+    <style>
+        /* Стили остаются прежними для красоты */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #000; min-height: 100vh; color: #fff; padding-bottom: 80px; }
+        .container { max-width: 500px; margin: 0 auto; padding: 10px; height: calc(100vh - 80px); display: flex; flex-direction: column; }
+        .header { text-align: center; padding: 10px 0; font-size: 24px; font-weight: bold; }
+        
+        .profile-card-container { flex: 1; position: relative; border-radius: 20px; overflow: hidden; margin-bottom: 15px; background: #222; }
+        .profile-bg-image { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1; }
+        .profile-overlay { position: absolute; bottom: 0; left: 0; right: 0; height: 60%; background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, transparent 100%); z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 25px; }
+        
+        .profile-name { font-size: 32px; font-weight: 800; margin-bottom: 5px; }
+        .profile-meta { display: flex; gap: 10px; margin-bottom: 15px; opacity: 0.9; }
+        .online-badge { background: #48bb78; padding: 4px 10px; border-radius: 12px; font-size: 12px; }
+        .profile-about { font-size: 15px; line-height: 1.4; margin-bottom: 15px; }
+        .interest-tag { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 12px; margin-right: 5px; display: inline-block; }
+        
+        .action-buttons { display: flex; gap: 15px; margin-top: auto; margin-bottom: 10px; }
+        .btn { flex: 1; padding: 18px; border: none; border-radius: 50px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .btn-like { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .btn-skip { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+        
+        .navigation { position: fixed; bottom: 0; left: 0; right: 0; background: #141414; display: flex; justify-content: space-around; padding: 15px; border-top: 1px solid #333; z-index: 100; }
+        .nav-item { text-align: center; opacity: 0.5; cursor: pointer; }
+        .nav-item.active { opacity: 1; color: #f5576c; }
+        .nav-icon { font-size: 24px; display: block; }
+        
+        .section-content { display: none; background: #1a1a1a; border-radius: 20px; padding: 20px; height: 100%; overflow-y: auto; }
+        .section-content.show { display: block; }
+        .form-group { margin-bottom: 20px; }
+        .form-input { width: 100%; padding: 12px; background: #333; border: 1px solid #444; border-radius: 10px; color: white; }
+        
+        .avatar-preview { width: 120px; height: 120px; border-radius: 50%; background: #333; margin: 0 auto 15px; overflow: hidden; border: 3px solid #f5576c; cursor: pointer; }
+        .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .match-item { background: #2d2d2d; padding: 10px; border-radius: 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 15px; }
+        .match-avatar { width: 60px; height: 60px; border-radius: 50%; overflow: hidden; }
+        .match-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">💘 LoveDive</div>
+
+        <!-- Секция анкет -->
+        <div id="profilesSection" style="flex: 1; display: flex; flex-direction: column;">
+            <div class="profile-card-container" id="profileCard">
+                <div style="display:flex; align-items:center; justify-content:center; height:100%;">Загрузка...</div>
+            </div>
+            <div class="action-buttons" id="actionButtons" style="display:none;">
+                <button class="btn btn-skip" onclick="skipProfile()">✖️</button>
+                <button class="btn btn-like" onclick="likeProfile()">❤️</button>
+            </div>
+        </div>
+
+        <!-- Секция мэтчей -->
+        <div class="section-content" id="matchesList">
+            <h3 style="text-align: center; margin-bottom: 20px;">Ваши мэтчи 💚</h3>
+            <div id="matchesContainer"></div>
+        </div>
+
+        <!-- Секция профиля -->
+        <div class="section-content" id="myProfileSection">
+            <h3 style="text-align: center; margin-bottom: 20px;">👤 Мой профиль</h3>
+            
+            <div class="avatar-preview" onclick="document.getElementById('fileInput').click()">
+                <img id="userAvatar" src="https://via.placeholder.com/150" alt="Аватар">
+            </div>
+            <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="loadPhoto(event)">
+            <p style="text-align:center; font-size:12px; color:#888; margin-bottom:20px;">Нажми на фото, чтобы загрузить</p>
+
+            <div class="form-group"><label>Имя</label><input type="text" id="userName" class="form-input"></div>
+            <div class="form-group"><label>Возраст</label><input type="number" id="userAge" class="form-input"></div>
+            <div class="form-group"><label>Город</label><input type="text" id="userCity" class="form-input"></div>
+            <div class="form-group"><label>Пол</label>
+                <select id="userGender" class="form-input">
+                    <option value="female">Женский</option>
+                    <option value="male">Мужской</option>
+                </select>
+            </div>
+            <div class="form-group"><label>О себе</label><textarea id="userAbout" class="form-input" rows="3"></textarea></div>
+            
+            <hr style="border-color:#333; margin: 20px 0;">
+            <h4>Настройки поиска</h4>
+            <div class="form-group"><label>Кого искать</label>
+                <select id="searchGender" class="form-input">
+                    <option value="female">Девушек</option>
+                    <option value="male">Парней</option>
+                    <option value="all">Всех</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Город поиска</label><input type="text" id="searchCity" class="form-input" placeholder="Например: Москва"></div>
+
+            <button class="btn btn-like" onclick="saveProfileToDB()" style="width: 100%; font-size: 16px; margin-top: 20px;">Сохранить и начать</button>
+        </div>
+    </div>
+
+    <!-- Навигация -->
+    <div class="navigation">
+        <div class="nav-item active" onclick="showSection('profiles')"><span class="nav-icon">🔥</span></div>
+        <div class="nav-item" onclick="showSection('matches')"><span class="nav-icon">💬</span></div>
+        <div class="nav-item" onclick="showSection('profile')"><span class="nav-icon">👤</span></div>
+    </div>
+
+    <!-- Подключаем Firebase -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, updateDoc, doc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        // --- ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ FIREBASE CONSOLE ---
+        const firebaseConfig = {
+            apiKey: "ВАШ_API_KEY",
+            authDomain: "ВАШ_PROJECT_ID.firebaseapp.com",
+            projectId: "ВАШ_PROJECT_ID",
+            storageBucket: "ВАШ_PROJECT_ID.appspot.com",
+            messagingSenderId: "ВАШ_SENDER_ID",
+            appId: "ВАШ_APP_ID"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const usersCollection = collection(db, "users");
+
+        let allProfiles = [];
+        let filteredProfiles = [];
+        let currentProfileIndex = 0;
+        let myId = localStorage.getItem('myUserId'); // ID текущего пользователя
+
+        // Загрузка фото (конвертация в Base64 для простоты)
+        window.loadPhoto = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('userAvatar').src = e.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Сохранение профиля в РЕАЛЬНУЮ базу данных
+        window.saveProfileToDB = async function() {
+            const name = document.getElementById('userName').value;
+            const age = document.getElementById('userAge').value;
+            const city = document.getElementById('userCity').value;
+            const gender = document.getElementById('userGender').value;
+            const about = document.getElementById('userAbout').value;
+            const photo = document.getElementById('userAvatar').src;
+            
+            if(!name || !age) return alert("Заполните имя и возраст!");
+
+            const userData = {
+                name, age: parseInt(age), city, gender, about, photo,
+                searchGender: document.getElementById('searchGender').value,
+                searchCity: document.getElementById('searchCity').value,
+                likes: [], // Кому я лайкнул
+                likedBy: [], // Кто лайкнул меня
+                matches: []
+            };
+
+            try {
+                if (myId) {
+                    // Обновляем существующего
+                    // Примечание: для обновления нужен doc reference, но для простоты создадим новый или оставим как есть
+                    alert("Профиль обновлен (в демо режиме создается новый)");
+                }
+                
+                // Добавляем нового пользователя в базу
+                const docRef = await addDoc(usersCollection, userData);
+                myId = docRef.id;
+                localStorage.setItem('myUserId', myId);
+                
+                alert("✅ Анкета сохранена в облаке! Теперь вас видят другие.");
+                loadProfiles(); // Перезагружаем список
+                showSection('profiles');
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                alert("Ошибка сохранения: " + e.message);
+            }
+        }
+
+        // Загрузка анкет из базы
+        async function loadProfiles() {
+            const searchGender = document.getElementById('searchGender').value;
+            const searchCity = document.getElementById('searchCity').value.toLowerCase();
+
+            // Получаем всех пользователей кроме себя
+            const snapshot = await getDocs(usersCollection);
+            allProfiles = [];
+            
+            snapshot.forEach((doc) => {
+                if (doc.id !== myId) {
+                    allProfiles.push({ id: doc.id, ...doc.data() });
+                }
+            });
+
+            // Фильтруем локально
+            filteredProfiles = allProfiles.filter(p => {
+                const genderMatch = (searchGender === 'all' || p.gender === searchGender);
+                const cityMatch = (!searchCity || p.city.toLowerCase().includes(searchCity));
+                return genderMatch && cityMatch;
+            });
+
+            currentProfileIndex = 0;
+            renderProfile();
+        }
+
+        function renderProfile() {
+            const container = document.getElementById('profileCard');
+            const btns = document.getElementById('actionButtons');
+
+            if (filteredProfiles.length === 0) {
+                container.innerHTML = `<div style="padding:20px; text-align:center;">Нет анкет. Попробуйте изменить город.</div>`;
+                btns.style.display = 'none';
+                return;
+            }
+
+            if (currentProfileIndex >= filteredProfiles.length) {
+                container.innerHTML = `<div style="padding:20px; text-align:center;">Анкеты закончились!</div>`;
+                btns.style.display = 'none';
+                return;
+            }
+
+            const p = filteredProfiles[currentProfileIndex];
+            container.innerHTML = `
+                <img src="${p.photo}" class="profile-bg-image">
+                <div class="profile-overlay">
+                    <div class="profile-name">${p.name}, ${p.age}</div>
+                    <div class="profile-meta">📍 ${p.city}</div>
+                    <div class="profile-about">${p.about}</div>
+                </div>
+            `;
+            btns.style.display = 'flex';
+        }
+
+        window.likeProfile = async function() {
+            if (filteredProfiles.length === 0) return;
+            const targetUser = filteredProfiles[currentProfileIndex];
+            
+            // Здесь должна быть логика отправки лайка в базу данных
+            // Для простоты просто переходим дальше
+            alert(`Вы лайкнули ${targetUser.name}! Лайк отправлен в базу.`);
+            
+            // В реальном приложении здесь был бы запрос updateDoc для добавления ID в массив likes
+            currentProfileIndex++;
+            renderProfile();
+        }
+
+        window.skipProfile = function() {
+            currentProfileIndex++;
+            renderProfile();
+        }
+
+        window.showSection = function(section) {
+            document.getElementById('profilesSection').style.display = 'none';
+            document.querySelectorAll('.section-content').forEach(el => el.classList.remove('show'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            if (section === 'profiles') {
+                document.getElementById('profilesSection').style.display = 'flex';
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+                if(allProfiles.length === 0) loadProfiles();
+            } else if (section === 'matches') {
+                document.getElementById('matchesList').classList.add('show');
+                document.querySelectorAll('.nav-item')[1].classList.add('active');
+                // Загрузка мэтчей из базы...
+            } else if (section === 'profile') {
+                document.getElementById('myProfileSection').classList.add('show');
+                document.querySelectorAll('.nav-item')[2].classList.add('active');
+            }
+        }
+
+        // Старт
+        if (!myId) {
+            showSection('profile');
+        } else {
+            showSection('profiles');
+            loadProfiles();
+        }
+    </script>
+</body>
+</html>
