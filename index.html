@@ -75,7 +75,10 @@
             await update(userRef, { lastActive: Date.now() });
           }
           window.dispatchEvent(new CustomEvent('userAuthenticated'));
-        } catch (error) { console.error(error); }
+        } catch (error) { 
+            console.error(error); 
+            alert("Ошибка подключения к базе данных. Проверьте Rules в Firebase.");
+        }
       }
 
       onAuthStateChanged(auth, (user) => {
@@ -330,6 +333,11 @@
             cursor: pointer;
             box-shadow: 0 4px 15px rgba(255, 117, 140, 0.3);
         }
+        
+        .btn-save-large:disabled {
+            background: #ccc;
+            cursor: wait;
+        }
 
         /* Matches List */
         .matches-list {
@@ -414,7 +422,7 @@
                         </div>
                     </div>
 
-                    <button class="btn-save-large" onclick="saveProfile()">Сохранить и начать поиск</button>
+                    <button class="btn-save-large" id="btn-save" onclick="saveProfile()">Сохранить и начать поиск</button>
                 </div>
             </div>
 
@@ -561,6 +569,9 @@
         }
 
         async function saveProfile() {
+            const btn = document.getElementById('btn-save');
+            const originalText = btn.innerText;
+            
             const name = document.getElementById('p-name').value;
             const age = document.getElementById('p-age').value;
             const city = document.getElementById('p-city').value;
@@ -571,6 +582,9 @@
 
             const data = { name, age: parseInt(age), city, about, updatedAt: Date.now() };
             
+            btn.disabled = true;
+            btn.innerText = 'Сохранение...';
+
             try {
                 await window.firebaseSet(
                     window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`), 
@@ -584,7 +598,11 @@
 
                 switchTab('cards');
             } catch (error) {
-                alert('Ошибка сохранения. Проверьте интернет.');
+                console.error(error);
+                alert('❌ Ошибка сохранения.\n\n1. Проверьте интернет.\n2. Убедитесь, что в Firebase Rules разрешена запись (.write: true).');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
             }
         }
 
@@ -739,7 +757,7 @@
 
                 currentIndex++;
                 renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
-            } catch (e) { alert('Ошибка лайка'); }
+            } catch (e) { alert('Ошибка лайка. Проверьте Rules в Firebase.'); }
         }
 
         async function skipProfile() {
@@ -754,7 +772,7 @@
 
                 currentIndex++;
                 renderCard(document.getElementById('cards-wrapper'), document.getElementById('action-buttons'));
-            } catch (e) { alert('Ошибка пропуска'); }
+            } catch (e) { alert('Ошибка пропуска. Проверьте Rules в Firebase.'); }
         }
 
         async function loadMatches() {
