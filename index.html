@@ -2,268 +2,1142 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>💘 LoveDive — Знакомства VK</title>
+    
+    <!-- VK Mini Apps SDK -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/index.min.js"></script>
+    
+    <!-- Firebase Configuration -->
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+      import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+      import { getDatabase, ref, set, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+      import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyCfkh_JtqAqhZmZf_wmq35cytHkwzCq7bA",
+        authDomain: "lovedive-5b943.firebaseapp.com",
+        databaseURL: "https://lovedive-5b943-default-rtdb.firebaseio.com",
+        projectId: "lovedive-5b943",
+        storageBucket: "lovedive-5b943.firebasestorage.app",
+        messagingSenderId: "504360335688",
+        appId: "1:504360335688:web:a95c54549bc59f44089b7d",
+        measurementId: "G-JKTRJRDEY5"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const database = getDatabase(app);
+      const storage = getStorage(app);
+
+      window.firebaseApp = app;
+      window.firebaseAuth = auth;
+      window.firebaseDatabase = database;
+      window.firebaseStorage = storage;
+      window.firebaseRef = ref;
+      window.firebaseSet = set;
+      window.firebaseGet = get;
+      window.firebaseUpdate = update;
+      window.firebaseStorageRef = storageRef;
+      window.firebaseUploadBytes = uploadBytes;
+      window.firebaseGetDownloadURL = getDownloadURL;
+      
+      window.vkBridge = null;
+      window.currentUserId = null;
+      window.currentUserVkId = null;
+
+      async function initVK() {
+        try {
+          if (window.VKBridge) {
+            window.vkBridge = window.VKBridge;
+            await vkBridge.init();
+            const userInfo = await vkBridge.send("VKWebAppGetUserInfo");
+            window.currentUserVkId = userInfo.id;
+            await signInWithVk(userInfo.id);
+          } else {
+            await signInAnonymously(auth);
+          }
+        } catch (error) {
+          console.error('VK initialization error:', error);
+          try {
+            await signInAnonymously(auth);
+          } catch (e) {
+            console.error('Anonymous auth error:', e);
+          }
+        }
+      }
+
+      async function signInWithVk(vkId) {
+        try {
+          window.currentUserId = `vk_${vkId}`;
+          const userRef = ref(database, `users/${window.currentUserId}`);
+          const snapshot = await get(userRef);
+          
+          if (!snapshot.exists()) {
+            await set(userRef, {
+              vkId: vkId,
+              createdAt: Date.now(),
+              lastActive: Date.now()
+            });
+          } else {
+            await update(userRef, { lastActive: Date.now() });
+          }
+          
+          window.dispatchEvent(new CustomEvent('userAuthenticated'));
+        } catch (error) {
+          console.error('Sign in error:', error);
+        }
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        if (user && !window.currentUserId) {
+          window.currentUserId = user.uid;
+        }
+      });
+
+      initVK();
+    </script>
+    
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: #fff; padding-bottom: 80px; }
-        .container { max-width: 500px; margin: 0 auto; padding: 20px; }
-        .header { text-align: center; padding: 20px 0; font-size: 28px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
-        
-        /* Стили для карточек и форм */
-        .profile-card, .settings-panel, .my-profile-form { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 25px; margin-bottom: 20px; color: #333; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
-        .hidden { display: none !important; }
-        
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #2d3748; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
-        
-        .btn { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; cursor: pointer; font-weight: bold; transition: transform 0.2s; }
-        .btn-like { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
-        .btn-skip { background: rgba(255, 255, 255, 0.2); color: white; border: 2px solid rgba(255,255,255,0.3); }
-        .btn:hover { transform: scale(1.02); }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-        /* Навигация */
-        .navigation { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255, 255, 255, 0.95); display: flex; justify-content: space-around; padding: 15px; backdrop-filter: blur(10px); z-index: 100; }
-        .nav-item { text-align: center; cursor: pointer; opacity: 0.6; }
-        .nav-item.active { opacity: 1; color: #764ba2; }
-        .nav-icon { font-size: 24px; display: block; margin-bottom: 5px; }
-        .nav-label { font-size: 11px; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
 
-        /* Карточка анкеты */
-        .profile-photo { width: 120px; height: 120px; border-radius: 50%; background: #eee; margin: 0 auto 15px; display: flex; align-items: center; justify-content: center; font-size: 48px; overflow: hidden; }
-        .profile-photo img { width: 100%; height: 100%; object-fit: cover; }
-        .profile-name { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 5px; }
-        .profile-info { text-align: center; margin-bottom: 15px; opacity: 0.7; }
-        .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: white;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #fd297b 0%, #ff655b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-icon {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Card Stack */
+        .card-stack {
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 180px);
+            padding: 10px;
+        }
+
+        .card {
+            position: absolute;
+            width: calc(100% - 20px);
+            height: 100%;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .card-image-container {
+            position: relative;
+            width: 100%;
+            height: calc(100% - 150px);
+            overflow: hidden;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-gradient {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50%;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+        }
+
+        .card-info-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            color: white;
+        }
+
+        .card-name-age {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-location {
+            font-size: 16px;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-details {
+            padding: 15px 20px;
+            height: 150px;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .card-bio {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            background: #f0f0f0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .btn-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 28px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-circle:hover {
+            transform: scale(1.1);
+        }
+
+        .btn-circle:active {
+            transform: scale(0.95);
+        }
+
+        .btn-nope {
+            background: white;
+            color: #fd297b;
+            border: 2px solid #fd297b;
+            width: 70px;
+            height: 70px;
+            font-size: 32px;
+        }
+
+        .btn-like {
+            background: white;
+            color: #4CAF50;
+            border: 2px solid #4CAF50;
+            width: 70px;
+            height: 70px;
+            font-size: 32px;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px;
+            transition: all 0.3s;
+            color: #ccc;
+        }
+
+        .nav-item.active {
+            color: #fd297b;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        /* Sections */
+        .section {
+            display: none;
+            height: 100%;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        /* Profile Section */
+        .profile-section {
+            padding: 20px;
+            overflow-y: auto;
+            height: calc(100vh - 60px);
+        }
+
+        .profile-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .profile-photo-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 20px;
+        }
+
+        .profile-photo {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fd297b;
+        }
+
+        .profile-photo-placeholder {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fd297b 0%, #ff655b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+            cursor: pointer;
+        }
+
+        .edit-photo-btn {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            background: #fd297b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            border: 3px solid white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #fd297b;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .settings-divider {
+            margin: 30px 0;
+            border: none;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .radio-option {
+            flex: 1;
+        }
+
+        .radio-option input {
+            display: none;
+        }
+
+        .radio-label {
+            display: block;
+            padding: 12px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .radio-option input:checked + .radio-label {
+            border-color: #fd297b;
+            background: #fff5f7;
+            color: #fd297b;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #fd297b 0%, #ff655b 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(253, 41, 123, 0.3);
+        }
+
+        /* Matches Section */
+        .matches-section {
+            padding: 20px;
+            overflow-y: auto;
+            height: calc(100vh - 60px);
+        }
+
+        .matches-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .match-card {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .match-card:hover {
+            transform: translateX(5px);
+        }
+
+        .match-avatar {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fd297b;
+        }
+
+        .match-avatar-placeholder {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fd297b 0%, #ff655b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .match-info {
+            flex: 1;
+        }
+
+        .match-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        .match-preview {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #fd297b;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* First time modal */
+        .first-time-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .first-time-overlay.active {
+            display: flex;
+        }
+
+        .first-time-modal {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .first-time-modal h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        .first-time-modal p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">💘 LoveDive</div>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-logo">🔥 LoveDive</div>
+            <div class="header-icon" onclick="showSection('profile')">👤</div>
+        </div>
 
-        <!-- Блок с анкетами -->
-        <div id="profilesSection" class="hidden">
-            <div class="profile-card" id="currentProfileCard">
-                <!-- Сюда будет подгружаться анкета -->
-                <div style="text-align:center; padding: 40px;">Загрузка анкет...</div>
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Cards Section -->
+            <div id="cards-section" class="section active">
+                <div class="card-stack" id="cards-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Загрузка анкет...</p>
+                    </div>
+                </div>
+                
+                <div class="action-buttons" id="action-buttons" style="display: none;">
+                    <button class="btn-circle btn-nope" onclick="skipProfile()">✖️</button>
+                    <button class="btn-circle btn-like" onclick="likeProfile()">❤️</button>
+                </div>
             </div>
-            <div class="action-buttons">
-                <button class="btn btn-skip" onclick="skipProfile()">✖️ Пропустить</button>
-                <button class="btn btn-like" onclick="likeProfile()">❤️ Лайк</button>
+
+            <!-- Profile Section -->
+            <div id="profile-section" class="section">
+                <div class="profile-section">
+                    <div class="profile-header">
+                        <div class="profile-photo-container">
+                            <div class="profile-photo-placeholder" id="photo-placeholder" onclick="document.getElementById('photo-input').click()">
+                                📷
+                            </div>
+                            <img id="photo-preview" class="profile-photo" style="display: none;" onclick="document.getElementById('photo-input').click()">
+                            <input type="file" id="photo-input" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
+                            <div class="edit-photo-btn" onclick="document.getElementById('photo-input').click()">✏️</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Имя</label>
+                        <input type="text" class="form-input" id="profile-name" placeholder="Ваше имя">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Возраст</label>
+                        <input type="number" class="form-input" id="profile-age" placeholder="Ваш возраст" min="18" max="99">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Город</label>
+                        <input type="text" class="form-input" id="profile-city" placeholder="Ваш город">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">О себе</label>
+                        <textarea class="form-textarea" id="profile-about" placeholder="Расскажите о себе..."></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Интересы</label>
+                        <input type="text" class="form-input" id="profile-interests" placeholder="музыка, спорт, путешествия">
+                    </div>
+                    
+                    <hr class="settings-divider">
+                    
+                    <h3 style="margin-bottom: 15px; color: #333;">Настройки поиска</h3>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Кого искать</label>
+                        <div class="radio-group">
+                            <div class="radio-option">
+                                <input type="radio" name="search-gender" id="gender-female" value="female">
+                                <label class="radio-label" for="gender-female">👩 Девушек</label>
+                            </div>
+                            <div class="radio-option">
+                                <input type="radio" name="search-gender" id="gender-male" value="male">
+                                <label class="radio-label" for="gender-male">👨 Парней</label>
+                            </div>
+                            <div class="radio-option">
+                                <input type="radio" name="search-gender" id="gender-all" value="all" checked>
+                                <label class="radio-label" for="gender-all">✨ Всех</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Город для поиска</label>
+                        <input type="text" class="form-input" id="search-city" placeholder="Все города">
+                    </div>
+                    
+                    <button class="btn-primary" onclick="saveProfile()">Сохранить профиль</button>
+                </div>
+            </div>
+
+            <!-- Matches Section -->
+            <div id="matches-section" class="section">
+                <div class="matches-section">
+                    <h2 class="matches-title">💚 Мэтчи</h2>
+                    <div id="matches-container">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">💔</div>
+                            <p>Пока нет взаимных лайков</p>
+                            <p style="font-size: 14px; margin-top: 10px;">Продолжайте свайпать!</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Блок заполнения профиля и настроек -->
-        <div id="profileFormSection" class="my-profile-form">
-            <h3 style="text-align: center; margin-bottom: 20px; color: #2d3748;">👤 Заполните анкету</h3>
-            
-            <div class="form-group">
-                <label>Имя:</label>
-                <input type="text" id="userName" placeholder="Ваше имя">
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="showSection('cards')">
+                <div class="nav-icon">🔥</div>
             </div>
-            <div class="form-group">
-                <label>Возраст:</label>
-                <input type="number" id="userAge" placeholder="Ваш возраст">
+            <div class="nav-item" onclick="showSection('matches')">
+                <div class="nav-icon">💬</div>
             </div>
-            <div class="form-group">
-                <label>Город:</label>
-                <input type="text" id="userCity" placeholder="Ваш город">
-            </div>
-            <div class="form-group">
-                <label>О себе:</label>
-                <textarea id="userAbout" rows="3" placeholder="Расскажите о себе..."></textarea>
-            </div>
-            <div class="form-group">
-                <label>Интересы (через запятую):</label>
-                <input type="text" id="userInterests" placeholder="например: музыка, спорт">
-            </div>
-
-            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
-            
-            <h4 style="margin-bottom: 15px; color: #2d3748;">⚙️ Настройки поиска</h4>
-            <div class="form-group">
-                <label>Кого искать:</label>
-                <select id="searchGender">
-                    <option value="female">👩 Девушек</option>
-                    <option value="male">👨 Парней</option>
-                    <option value="all">✨ Всех</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label>Город для поиска:</label>
-                <input type="text" id="searchCity" placeholder="Например: Москва">
-            </div>
-
-            <button class="btn btn-like" onclick="saveAndStart()">Сохранить и начать</button>
-        </div>
-
-        <!-- Блок мэтчей -->
-        <div id="matchesSection" class="hidden">
-            <div class="profile-card">
-                <h3 style="text-align: center; color: #2d3748;">💚 Ваши мэтчи</h3>
-                <p style="text-align: center; margin-top: 20px; color: #666;">Пока нет взаимных лайков</p>
+            <div class="nav-item" onclick="showSection('profile')">
+                <div class="nav-icon">👤</div>
             </div>
         </div>
-    </div>
 
-    <div class="navigation">
-        <div class="nav-item active" onclick="showTab('profiles')" id="navProfiles">
-            <span class="nav-icon">🔥</span>
-            <span class="nav-label">Анкеты</span>
-        </div>
-        <div class="nav-item" onclick="showTab('matches')" id="navMatches">
-            <span class="nav-icon">💬</span>
-            <span class="nav-label">Мэтчи</span>
-        </div>
-        <div class="nav-item" onclick="showTab('profile')" id="navProfile">
-            <span class="nav-icon">👤</span>
-            <span class="nav-label">Профиль</span>
+        <!-- First Time Modal -->
+        <div class="first-time-overlay" id="first-time-modal">
+            <div class="first-time-modal">
+                <h2>👋 Добро пожаловать!</h2>
+                <p>Заполните профиль, чтобы начать знакомства и находить интересных людей рядом с вами</p>
+                <button class="btn-primary" onclick="closeFirstTimeModal()">Начать</button>
+            </div>
         </div>
     </div>
 
     <script>
-        // Демо-данные с указанием городов
-        const allProfiles = [
-            { name: "Анна", age: 23, city: "Москва", photo: "👩", about: "Люблю кофе и книги", interests: ["кофе", "книги"] },
-            { name: "Максим", age: 27, city: "СПб", photo: "👨", about: "Программист и музыкант", interests: ["код", "гитара"] },
-            { name: "Елена", age: 25, city: "Казань", photo: "👱‍♀️", about: "Фотограф и путешественник", interests: ["фото", "travel"] },
-            { name: "Дмитрий", age: 29, city: "Москва", photo: "🧔", about: "Предприниматель", interests: ["бизнес", "спорт"] },
-            { name: "Мария", age: 22, city: "СПб", photo: "👩‍🦰", about: "Студентка, люблю театр", interests: ["театр", "кино"] }
-        ];
+        let currentProfiles = [];
+        let currentIndex = 0;
+        let userSettings = { gender: 'all', city: '' };
+        let isFirstTime = true;
 
-        let filteredProfiles = [];
-        let currentProfileIndex = 0;
+        window.addEventListener('userAuthenticated', function() {
+            checkIfFirstTime();
+        });
 
-        // Функция сохранения и перехода к анкетам
-        function saveAndStart() {
-            const name = document.getElementById('userName').value;
-            const age = document.getElementById('userAge').value;
-
-            if (!name || !age) {
-                alert("Пожалуйста, заполните Имя и Возраст!");
-                return;
+        async function checkIfFirstTime() {
+            if (!window.currentUserId) return;
+            
+            try {
+                const profileRef = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
+                const snapshot = await window.firebaseGet(profileRef);
+                
+                if (!snapshot.exists()) {
+                    isFirstTime = true;
+                    document.getElementById('first-time-modal').classList.add('active');
+                } else {
+                    isFirstTime = false;
+                    loadUserProfile();
+                    loadSettings();
+                    loadProfiles();
+                    loadMatches();
+                }
+            } catch (error) {
+                console.error('Error:', error);
             }
-
-            // Сохраняем настройки поиска
-            localStorage.setItem('isProfileFilled', 'true');
-            localStorage.setItem('searchCity', document.getElementById('searchCity').value);
-            localStorage.setItem('searchGender', document.getElementById('searchGender').value);
-            
-            // Применяем фильтры и переключаем экран
-            applyFilters();
-            
-            document.getElementById('profileFormSection').classList.add('hidden');
-            document.getElementById('profilesSection').classList.remove('hidden');
-            updateNavActive('navProfiles');
-            renderProfile();
         }
 
-        // Функция фильтрации по городу и полу
-        function applyFilters() {
-            const searchCity = (localStorage.getItem('searchCity') || '').toLowerCase().trim();
-            const searchGender = localStorage.getItem('searchGender') || 'all';
-
-            filteredProfiles = allProfiles.filter(p => {
-                // Проверка города (если поле пустое, показываем всех)
-                const cityMatch = !searchCity || p.city.toLowerCase().includes(searchCity);
-                
-                // Проверка пола
-                let genderMatch = true;
-                if (searchGender === 'female') genderMatch = p.photo.includes('👩') || p.photo.includes('👱‍♀️') || p.photo.includes('👩‍🦰');
-                if (searchGender === 'male') genderMatch = p.photo.includes('👨') || p.photo.includes('🧔');
-                
-                return cityMatch && genderMatch;
-            });
-
-            currentProfileIndex = 0;
+        function closeFirstTimeModal() {
+            document.getElementById('first-time-modal').classList.remove('active');
+            showSection('profile');
         }
 
-        function renderProfile() {
-            const card = document.getElementById('currentProfileCard');
-            if (filteredProfiles.length === 0) {
-                card.innerHTML = `<div style="text-align:center; padding:40px; color:#666;">Нет анкет в городе "${localStorage.getItem('searchCity') || ''}".<br>Попробуйте изменить настройки.</div>`;
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            
+            document.getElementById(`${sectionName}-section`).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            if (sectionName === 'cards') loadProfiles();
+            else if (sectionName === 'matches') loadMatches();
+            else if (sectionName === 'profile') {
+                loadUserProfile();
+                loadSettings();
+            }
+        }
+
+        async function loadUserProfile() {
+            if (!window.currentUserId) return;
+            
+            try {
+                const userRef = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
+                const snapshot = await window.firebaseGet(userRef);
+                
+                if (snapshot.exists()) {
+                    const profile = snapshot.val();
+                    document.getElementById('profile-name').value = profile.name || '';
+                    document.getElementById('profile-age').value = profile.age || '';
+                    document.getElementById('profile-city').value = profile.city || '';
+                    document.getElementById('profile-about').value = profile.about || '';
+                    document.getElementById('profile-interests').value = profile.interests || '';
+                    
+                    if (profile.photoUrl) {
+                        document.getElementById('photo-preview').src = profile.photoUrl;
+                        document.getElementById('photo-preview').style.display = 'block';
+                        document.getElementById('photo-placeholder').style.display = 'none';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading profile:', error);
+            }
+        }
+
+        async function saveProfile() {
+            if (!window.currentUserId) {
+                alert('Подождите авторизацию');
                 return;
             }
             
-            if (currentProfileIndex >= filteredProfiles.length) {
-                card.innerHTML = `<div style="text-align:center; padding:40px; color:#666;">Анкеты закончились! 🎉<br>Заходите позже.</div>`;
+            const name = document.getElementById('profile-name').value.trim();
+            const age = document.getElementById('profile-age').value;
+            const city = document.getElementById('profile-city').value.trim();
+            
+            if (!name || !age || !city) {
+                alert('Заполните имя, возраст и город');
                 return;
             }
             
-            const p = filteredProfiles[currentProfileIndex];
-            card.innerHTML = `
-                <div class="profile-photo">${p.photo}</div>
-                <div class="profile-name">${p.name}, ${p.age}</div>
-                <div class="profile-info">📍 ${p.city}</div>
-                <div style="background:#f5f5f5; padding:15px; border-radius:10px; margin-bottom:15px; line-height:1.5;">${p.about}</div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
-                    ${p.interests.map(i => `<span style="background:#764ba2; color:white; padding:4px 10px; border-radius:15px; font-size:12px;">#${i}</span>`).join('')}
+            try {
+                const profileData = {
+                    name,
+                    age: parseInt(age),
+                    city,
+                    about: document.getElementById('profile-about').value.trim(),
+                    interests: document.getElementById('profile-interests').value.trim(),
+                    updatedAt: Date.now()
+                };
+                
+                const photoPreview = document.getElementById('photo-preview');
+                if (photoPreview.src && photoPreview.style.display !== 'none') {
+                    profileData.photoUrl = photoPreview.src;
+                }
+                
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`),
+                    profileData
+                );
+                
+                const gender = document.querySelector('input[name="search-gender"]:checked').value;
+                const searchCity = document.getElementById('search-city').value.trim();
+                
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`),
+                    { gender, city: searchCity }
+                );
+                
+                alert('✅ Профиль сохранен!');
+                if (isFirstTime) isFirstTime = false;
+                showSection('cards');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка при сохранении');
+            }
+        }
+
+        async function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !window.currentUserId) return;
+            
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('photo-preview').src = e.target.result;
+                    document.getElementById('photo-preview').style.display = 'block';
+                    document.getElementById('photo-placeholder').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+                
+                const storageReference = window.firebaseStorageRef(
+                    window.firebaseStorage, 
+                    `photos/${window.currentUserId}/${Date.now()}_${file.name}`
+                );
+                
+                await window.firebaseUploadBytes(storageReference, file);
+                const downloadURL = await window.firebaseGetDownloadURL(storageReference);
+                
+                await window.firebaseUpdate(
+                    window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`),
+                    { photoUrl: downloadURL }
+                );
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Ошибка загрузки фото');
+            }
+        }
+
+        async function loadSettings() {
+            if (!window.currentUserId) return;
+            
+            try {
+                const settingsRef = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/settings`);
+                const snapshot = await window.firebaseGet(settingsRef);
+                
+                if (snapshot.exists()) {
+                    userSettings = snapshot.val();
+                    if (userSettings.gender) {
+                        document.getElementById(`gender-${userSettings.gender}`).checked = true;
+                    }
+                    if (userSettings.city) {
+                        document.getElementById('search-city').value = userSettings.city;
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        async function loadProfiles() {
+            if (!window.currentUserId) return;
+            
+            const container = document.getElementById('cards-container');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div><p>Загрузка...</p></div>';
+            
+            try {
+                const userProfileRef = window.firebaseRef(window.firebaseDatabase, `users/${window.currentUserId}/profile`);
+                const userProfileSnapshot = await window.firebaseGet(userProfileRef);
+                
+                if (!userProfileSnapshot.exists()) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">👤</div>
+                            <p>Заполните профиль</p>
+                            <button class="btn-primary" style="margin-top: 20px;" onclick="showSection('profile')">Заполнить</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                const usersRef = window.firebaseRef(window.firebaseDatabase, 'users');
+                const snapshot = await window.firebaseGet(usersRef);
+                
+                if (!snapshot.exists()) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">😕</div><p>Нет пользователей</p></div>';
+                    return;
+                }
+                
+                const users = snapshot.val();
+                currentProfiles = [];
+                
+                for (const [userId, userData] of Object.entries(users)) {
+                    if (userId === window.currentUserId || !userData.profile) continue;
+                    
+                    const profile = userData.profile;
+                    if (userSettings.city && profile.city !== userSettings.city) continue;
+                    
+                    const likeStatusRef = window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${userId}`);
+                    const likeSnapshot = await window.firebaseGet(likeStatusRef);
+                    if (likeSnapshot.exists()) continue;
+                    
+                    currentProfiles.push({ userId, ...profile });
+                }
+                
+                if (currentProfiles.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎉</div><p>Все анкеты просмотрены</p></div>';
+                    document.getElementById('action-buttons').style.display = 'none';
+                    return;
+                }
+                
+                currentIndex = 0;
+                displayCurrentProfile();
+                
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function displayCurrentProfile() {
+            if (currentIndex >= currentProfiles.length) {
+                loadProfiles();
+                return;
+            }
+            
+            const profile = currentProfiles[currentIndex];
+            const container = document.getElementById('cards-container');
+            
+            const interestsHtml = profile.interests 
+                ? profile.interests.split(',').map(i => `<span class="tag">${i.trim()}</span>`).join(' ')
+                : '';
+            
+            const photoHtml = profile.photoUrl 
+                ? `<img src="${profile.photoUrl}" class="card-image">`
+                : `<div class="card-image" style="display: flex; align-items: center; justify-content: center; color: white; font-size: 48px; background: linear-gradient(135deg, #fd297b 0%, #ff655b 100%);">${profile.name.charAt(0).toUpperCase()}</div>`;
+            
+            container.innerHTML = `
+                <div class="card">
+                    <div class="card-image-container">
+                        ${photoHtml}
+                        <div class="card-gradient"></div>
+                        <div class="card-info-overlay">
+                            <div class="card-name-age">${profile.name}, ${profile.age}</div>
+                            <div class="card-location">📍 ${profile.city}</div>
+                        </div>
+                    </div>
+                    <div class="card-details">
+                        ${profile.about ? `<div class="card-bio">${profile.about}</div>` : ''}
+                        ${interestsHtml ? `<div class="card-tags">${interestsHtml}</div>` : ''}
+                    </div>
                 </div>
             `;
+            
+            document.getElementById('action-buttons').style.display = 'flex';
         }
 
-        function skipProfile() {
-            currentProfileIndex++;
-            renderProfile();
-        }
-
-        function likeProfile() {
-            currentProfileIndex++;
-            renderProfile();
-        }
-
-        function showTab(tabName) {
-            document.getElementById('profilesSection').classList.add('hidden');
-            document.getElementById('matchesSection').classList.add('hidden');
-            document.getElementById('profileFormSection').classList.add('hidden');
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-
-            if (tabName === 'profiles') {
-                if (!localStorage.getItem('isProfileFilled')) {
-                    document.getElementById('profileFormSection').classList.remove('hidden');
-                    updateNavActive('navProfile');
-                } else {
-                    applyFilters(); // Обновляем фильтры при возврате на вкладку
-                    document.getElementById('profilesSection').classList.remove('hidden');
-                    updateNavActive('navProfiles');
-                    renderProfile();
+        async function likeProfile() {
+            if (currentIndex >= currentProfiles.length) return;
+            
+            const targetUserId = currentProfiles[currentIndex].userId;
+            
+            try {
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetUserId}`),
+                    { likedAt: Date.now(), status: 'liked' }
+                );
+                
+                const mutualLikeRef = window.firebaseRef(window.firebaseDatabase, `likes/${targetUserId}/${window.currentUserId}`);
+                const mutualSnapshot = await window.firebaseGet(mutualLikeRef);
+                
+                if (mutualSnapshot.exists() && mutualSnapshot.val().status === 'liked') {
+                    await window.firebaseSet(
+                        window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}/${targetUserId}`),
+                        { matchedAt: Date.now() }
+                    );
+                    
+                    await window.firebaseSet(
+                        window.firebaseRef(window.firebaseDatabase, `matches/${targetUserId}/${window.currentUserId}`),
+                        { matchedAt: Date.now() }
+                    );
+                    
+                    alert('🎉 Это мэтch!');
                 }
-            } else if (tabName === 'matches') {
-                document.getElementById('matchesSection').classList.remove('hidden');
-                updateNavActive('navMatches');
-            } else if (tabName === 'profile') {
-                document.getElementById('profileFormSection').classList.remove('hidden');
-                updateNavActive('navProfile');
+                
+                currentIndex++;
+                displayCurrentProfile();
+                
+            } catch (error) {
+                console.error('Error:', error);
             }
         }
 
-        function updateNavActive(id) {
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
+        async function skipProfile() {
+            if (currentIndex >= currentProfiles.length) return;
+            
+            const targetUserId = currentProfiles[currentIndex].userId;
+            
+            try {
+                await window.firebaseSet(
+                    window.firebaseRef(window.firebaseDatabase, `likes/${window.currentUserId}/${targetUserId}`),
+                    { skippedAt: Date.now(), status: 'skipped' }
+                );
+                
+                currentIndex++;
+                displayCurrentProfile();
+                
+            } catch (error) {
+                console.error('Error:', error);
+            }
         }
 
-        window.onload = function() {
-            if (localStorage.getItem('isProfileFilled')) {
-                // Восстанавливаем значения в полях настроек
-                document.getElementById('searchCity').value = localStorage.getItem('searchCity') || '';
-                document.getElementById('searchGender').value = localStorage.getItem('searchGender') || 'all';
-                showTab('profiles');
-            } else {
-                showTab('profile');
+        async function loadMatches() {
+            if (!window.currentUserId) return;
+            
+            const container = document.getElementById('matches-container');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div><p>Загрузка...</p></div>';
+            
+            try {
+                const matchesRef = window.firebaseRef(window.firebaseDatabase, `matches/${window.currentUserId}`);
+                const snapshot = await window.firebaseGet(matchesRef);
+                
+                if (!snapshot.exists()) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">💔</div><p>Нет мэтчей</p></div>';
+                    return;
+                }
+                
+                const matches = snapshot.val();
+                container.innerHTML = '';
+                
+                for (const [matchId] of Object.entries(matches)) {
+                    const profileRef = window.firebaseRef(window.firebaseDatabase, `users/${matchId}/profile`);
+                    const profileSnapshot = await window.firebaseGet(profileRef);
+                    
+                    if (profileSnapshot.exists()) {
+                        const profile = profileSnapshot.val();
+                        
+                        const matchCard = document.createElement('div');
+                        matchCard.className = 'match-card';
+                        
+                        const avatarHtml = profile.photoUrl 
+                            ? `<img src="${profile.photoUrl}" class="match-avatar">`
+                            : `<div class="match-avatar-placeholder">${profile.name.charAt(0).toUpperCase()}</div>`;
+                        
+                        matchCard.innerHTML = `
+                            ${avatarHtml}
+                            <div class="match-info">
+                                <div class="match-name">${profile.name}, ${profile.age}</div>
+                                <div class="match-preview">📍 ${profile.city}</div>
+                            </div>
+                        `;
+                        
+                        matchCard.onclick = () => alert(`Чат с ${profile.name} скоро!`);
+                        container.appendChild(matchCard);
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
             }
-        };
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('LoveDive loaded');
+        });
     </script>
-    const firebaseConfig = {
-apiKey: "AIzaSyCfkh_JtqAqhZmZf_wmq35cytHkwzCq7bA",
-authDomain: "lovedive-5b943.firebaseapp.com",
-databaseURL: "https://lovedive-5b943-default-rtdb.firebaseio.com",
-projectId: "lovedive-5b943",
-storageBucket: "lovedive-5b943.firebasestorage.app",
-messagingSenderId: "504360335688",
-appId: "1:504360335688:web:a95c54549bc59f44089b7d",
-measurementId: "G-JKTRJRDEY5"
-};
 </body>
 </html>
-
