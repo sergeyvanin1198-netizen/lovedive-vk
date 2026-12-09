@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LoveDive — диагностика</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f5f5f7;margin:0;padding:16px;color:#222}
+h1{font-size:19px;margin:0 0 12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;font-size:13px;line-height:1.6;word-break:break-word}
+button{width:100%;padding:14px;border:none;border-radius:12px;background:#8e54a8;color:#fff;font-size:15px;font-weight:600;margin-bottom:12px}
+pre{white-space:pre-wrap;margin:0;font-size:12px}
+</style>
+</head>
+<body>
+<h1>🔍 Диагностика LoveDive</h1>
+<button onclick="run()">Запустить проверку</button>
+<div class="card"><b>Окружение</b><pre id="env">нажмите кнопку</pre></div>
+<div class="card"><b>Доступность доменов</b><pre id="net">—</pre></div>
+<div class="card"><b>Firebase Auth (реальный вызов)</b><pre id="auth">—</pre></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInAnonymously, setPersistence, inMemoryPersistence }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+const cfg = {
+  apiKey:"AIzaSyBhh46XddX6UyuYU3vHxL4B_ZKjt6FOO5I",
+  authDomain:"lovedive-new.firebaseapp.com",
+  databaseURL:"https://lovedive-new-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"lovedive-new"
+};
+const out=(id,txt)=>document.getElementById(id).textContent=txt;
+
+async function probe(url, ms=8000){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms); const s=Date.now();
+  try{ await fetch(url,{mode:'no-cors',cache:'no-store',signal:c.signal});
+       return 'OK ('+(Date.now()-s)+' мс)'; }
+  catch(e){ return 'FAIL: '+e.name+' ('+(Date.now()-s)+' мс)'; }
+  finally{ clearTimeout(t); }
+}
+
+window.run = async function(){
+  const env=[
+    'UA: '+navigator.userAgent,
+    'online: '+navigator.onLine,
+    'iframe: '+(window.parent!==window),
+    'protocol: '+location.protocol,
+    'host: '+location.host,
+    'cookieEnabled: '+navigator.cookieEnabled
+  ];
+  try{ localStorage.setItem('t','1'); localStorage.removeItem('t'); env.push('localStorage: OK'); }
+  catch(e){ env.push('localStorage: ЗАБЛОКИРОВАН ('+e.name+')'); }
+  out('env', env.join('\n'));
+
+  const targets={
+    'identitytoolkit.googleapis.com':'https://identitytoolkit.googleapis.com/',
+    'securetoken.googleapis.com':'https://securetoken.googleapis.com/',
+    'RTDB (europe-west1)':cfg.databaseURL+'/.json?shallow=true',
+    'gstatic CDN':'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js',
+    'unpkg (vk-bridge)':'https://unpkg.com/@vkontakte/vk-bridge@3.1.0/dist/browser.min.js',
+    'контроль vk.ru':'https://vk.ru/'
+  };
+  const lines=[];
+  for(const k in targets){
+    out('net', lines.concat(['⏳ '+k+'...']).join('\n'));
+    lines.push(k+': '+await probe(targets[k]));
+  }
+  out('net', lines.join('\n'));
+
+  try{
+    const app=initializeApp(cfg,'diag-'+Date.now());
+    const auth=getAuth(app);
+    await setPersistence(auth, inMemoryPersistence);
+    const cred=await signInAnonymously(auth);
+    out('auth','УСПЕХ, uid='+cred.user.uid);
+  }catch(e){
+    out('auth','ОШИБКА\n code: '+(e.code||'—')+'\n message: '+(e.message||'—'));
+  }
+};
+</script>
+</body>
+</html>
