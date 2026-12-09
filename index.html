@@ -318,5 +318,35 @@ async function loadMatches(){
   }catch(e){ console.error('START FAILED', e); }
 })();
 </script>
+  <!-- Подключение Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+  // ⚠️ ЗАМЕНИТЕ ЭТИ ДАННЫЕ НА СВОИ ИЗ КОНСОЛИ FIREBASE
+  const firebaseConfig = {
+    apiKey: "AIzaSy...",
+    authDomain: "your-project.firebaseapp.com",
+    projectId: "your-project",
+    storageBucket: "your-project.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "1:123456789:web:abcdef"
+  };
+
+  // Инициализация
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+
+  // Анонимная авторизация для VK Mini Apps (чтобы избежать проблем с редиректами)
+  signInAnonymously(auth)
+    .then((userCredential) => {
+      console.log("Firebase Auth OK:", userCredential.user.uid);
+      // Здесь можно запустить логику загрузки анкет
+    })
+    .catch((error) => {
+      console.error("Ошибка Firebase:", error.code, error.message);
+      alert(`Ошибка запуска: ${error.message}`);
+    });
+</script>
 </body>
 </html>
