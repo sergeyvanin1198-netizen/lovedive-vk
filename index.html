@@ -1,196 +1,299 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>💘 LoveDive — Знакомства VK</title>
-    
-    <!-- VK Mini Apps SDK -->
-    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
-    
-    <!-- Firebase Configuration -->
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-      import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-      import { getDatabase, ref, set, get, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
-
-      const firebaseConfig = {
-        apiKey: "AIzaSyBhh46XddX6UyuYU3vHxL4B_ZKjt6FOO5I",
-        authDomain: "lovedive-new.firebaseapp.com",
-        databaseURL: "https://lovedive-new-default-rtdb.europe-west1.firebasedatabase.app",
-        projectId: "lovedive-new",
-        storageBucket: "lovedive-new.firebasestorage.app",
-        messagingSenderId: "981743893744",
-        appId: "1:981743893744:web:a2fc2b699c98324a489635"
-      };
-
-      let app, auth, database;
-      
-      try {
-        app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        database = getDatabase(app);
-        
-        window.firebaseApp = app;
-        window.firebaseAuth = auth;
-        window.firebaseDatabase = database;
-        window.firebaseRef = ref;
-        window.firebaseSet = set;
-        window.firebaseGet = get;
-        window.firebaseUpdate = update;
-      } catch (e) {
-        console.error("FATAL: Firebase config invalid.", e);
-      }
-      
-      window.vkBridge = null;
-      window.currentUserId = null;
-
-      async function initVK() {
-        try {
-          if (window.VKBridge) {
-            window.vkBridge = window.VKBridge;
-            await vkBridge.init();
-            const userInfo = await vkBridge.send("VKWebAppGetUserInfo");
-            await signInWithVk(userInfo.id);
-          } else {
-            await signInAnonymously(auth);
-          }
-        } catch (error) {
-          try { await signInAnonymously(auth); } catch (e) {}
-        }
-      }
-
-      async function signInWithVk(vkId) {
-        try {
-          window.currentUserId = `vk_${vkId}`;
-          const userRef = ref(database, `users/${window.currentUserId}`);
-          const snapshot = await get(userRef);
-          
-          if (!snapshot.exists()) {
-            await set(userRef, { vkId, createdAt: Date.now(), lastActive: Date.now() });
-          } else {
-            await update(userRef, { lastActive: Date.now() });
-          }
-          window.dispatchEvent(new CustomEvent('userAuthenticated'));
-        } catch (error) { 
-            console.error(error); 
-            // Даже при ошибке БД показываем интерфейс
-            window.dispatchEvent(new CustomEvent('userAuthenticated'));
-        }
-      }
-
-      if (auth) {
-        onAuthStateChanged(auth, (user) => {
-            if (user && !window.currentUserId) {
-                window.currentUserId = user.uid;
-                window.dispatchEvent(new CustomEvent('userAuthenticated'));
-            }
-        });
-        initVK();
-      }
-    </script>
-    
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: linear-gradient(135deg, #6a82fb 0%, #8e54a8 100%); min-height: 100vh; color: #333; overflow: hidden; }
-        .app-container { max-width: 480px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; }
-        .header { text-align: center; padding: 15px 0 5px; color: white; z-index: 10; flex-shrink: 0; }
-        .header h1 { font-size: 24px; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        .main-content { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px 20px; position: relative; overflow: hidden; }
-        
-        /* Card Style */
-        .card-container { width: 100%; max-width: 360px; background: white; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; position: relative; display: flex; flex-direction: column; transition: transform 0.3s ease; }
-        .photo-area { width: 100%; height: 350px; background: #f0f0f0; position: relative; }
-        .photo-area img { width: 100%; height: 100%; object-fit: cover; }
-        .info-overlay { padding: 15px 20px; background: white; }
-        .user-name { font-size: 22px; font-weight: bold; color: #333; margin-bottom: 4px; }
-        .user-details { font-size: 15px; color: #666; margin-bottom: 8px; }
-        .user-bio { font-size: 14px; color: #888; line-height: 1.4; }
-        
-        .empty-message { text-align: center; padding: 30px 20px; color: #555; }
-        .empty-message h3 { font-size: 18px; margin-bottom: 8px; }
-        .empty-message p { font-size: 14px; color: #777; }
-
-        /* Action Buttons */
-        .actions-area { width: 100%; max-width: 360px; display: flex; gap: 15px; margin-top: 20px; flex-shrink: 0; }
-        .btn-action { flex: 1; padding: 16px; border-radius: 16px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; transition: transform 0.1s, opacity 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .btn-action:active { transform: scale(0.96); }
-        .btn-skip { background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.3); backdrop-filter: blur(5px); }
-        .btn-like { background: linear-gradient(90deg, #ff7eb3 0%, #ff758c 100%); color: white; box-shadow: 0 4px 15px rgba(255, 117, 140, 0.4); }
-
-        /* Bottom Navigation */
-        .bottom-nav { background: white; display: flex; justify-content: space-around; padding: 8px 0 12px; border-radius: 20px 20px 0 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.05); z-index: 100; flex-shrink: 0; transition: transform 0.3s ease; }
-        .bottom-nav.hidden { transform: translateY(100%); }
-        .nav-item { display: flex; flex-direction: column; align-items: center; color: #ccc; cursor: pointer; font-size: 10px; gap: 2px; }
-        .nav-item.active { color: #8e54a8; }
-        .nav-icon { font-size: 20px; }
-
-        /* Sections */
-        .section { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; }
-        .section.active { display: flex; }
-
-        /* Profile Form */
-        .profile-section.full-screen { justify-content: flex-start; padding: 0; }
-        .form-container-full { background: white; width: 100%; height: 100%; padding: 25px 20px; overflow-y: auto; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.1); }
-        .form-title { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 25px; color: #333; }
-        .form-group { margin-bottom: 15px; }
-        .form-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #555; }
-        .form-input-large { width: 100%; padding: 14px; border: 2px solid #eee; border-radius: 14px; font-size: 16px; outline: none; transition: border 0.3s; background: #f9f9f9; }
-        .form-input-large:focus { border-color: #8e54a8; background: white; }
-        .radio-group { display: flex; gap: 8px; margin-top: 5px; }
-        .radio-option { flex: 1; }
-        .radio-option input { display: none; }
-        .radio-label { display: block; text-align: center; padding: 12px; border: 2px solid #eee; border-radius: 14px; cursor: pointer; font-size: 14px; font-weight: 500; }
-        .radio-option input:checked + .radio-label { background: #8e54a8; color: white; border-color: #8e54a8; }
-        .btn-save-large { width: 100%; padding: 16px; background: linear-gradient(90deg, #ff7eb3 0%, #ff758c 100%); color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; margin-top: auto; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 117, 140, 0.3); }
-        .btn-save-large:disabled { background: #ccc; cursor: wait; }
-
-        /* Matches List */
-        .matches-list { width: 100%; max-width: 360px; background: white; border-radius: 24px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow-y: auto; max-height: 60vh; }
-        .match-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
-        .match-avatar { width: 50px; height: 50px; border-radius: 50%; background: #eee; object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 20px; color: white; font-weight: bold; }
-        .loading-spinner { color: white; margin-top: 40px; font-size: 16px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💘 LoveDive — Знакомства VK</title>
+<script src="https://unpkg.com/@vkontakte/vk-bridge@3.1.0/dist/browser.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; background:linear-gradient(135deg,#6a82fb 0%,#8e54a8 100%); min-height:100vh; color:#333; overflow:hidden; }
+.app-container { max-width:480px; margin:0 auto; height:100vh; display:flex; flex-direction:column; position:relative; }
+.header { text-align:center; padding:15px 0 5px; color:#fff; z-index:10; flex-shrink:0; }
+.header h1 { font-size:24px; font-weight:800; text-shadow:0 2px 4px rgba(0,0,0,.1); }
+.main-content { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px 20px; position:relative; overflow:hidden; }
+.card-container { width:100%; max-width:360px; background:#fff; border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.15); overflow:hidden; position:relative; display:flex; flex-direction:column; transition:transform .3s ease, opacity .3s ease; }
+.photo-area { width:100%; height:350px; background:#f0f0f0; position:relative; }
+.photo-area img { width:100%; height:100%; object-fit:cover; }
+.info-overlay { padding:15px 20px; background:#fff; }
+.user-name { font-size:22px; font-weight:bold; margin-bottom:4px; }
+.user-details { font-size:15px; color:#666; margin-bottom:8px; }
+.user-bio { font-size:14px; color:#888; line-height:1.4; }
+.empty-message { text-align:center; padding:30px 20px; color:#555; }
+.empty-message h3 { font-size:18px; margin-bottom:8px; }
+.empty-message p { font-size:14px; color:#777; }
+.actions-area { width:100%; max-width:360px; display:flex; gap:15px; margin-top:20px; flex-shrink:0; }
+.btn-action { flex:1; padding:16px; border-radius:16px; font-size:16px; font-weight:600; cursor:pointer; border:none; transition:transform .1s; display:flex; align-items:center; justify-content:center; gap:6px; }
+.btn-action:active { transform:scale(.96); }
+.btn-skip { background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.3); backdrop-filter:blur(5px); }
+.btn-like { background:linear-gradient(90deg,#ff7eb3 0%,#ff758c 100%); color:#fff; box-shadow:0 4px 15px rgba(255,117,140,.4); }
+.bottom-nav { background:#fff; display:flex; justify-content:space-around; padding:8px 0 calc(12px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; box-shadow:0 -5px 20px rgba(0,0,0,.05); z-index:100; flex-shrink:0; }
+.nav-item { display:flex; flex-direction:column; align-items:center; color:#ccc; cursor:pointer; font-size:10px; gap:2px; }
+.nav-item.active { color:#8e54a8; }
+.nav-icon { font-size:20px; }
+.section { display:none; width:100%; height:100%; flex-direction:column; align-items:center; justify-content:center; }
+.section.active { display:flex; }
+.profile-section.full-screen { justify-content:flex-start; padding:0; }
+.form-container-full { background:#fff; width:100%; height:100%; padding:25px 20px; overflow-y:auto; display:flex; flex-direction:column; border-radius:24px 24px 0 0; }
+.form-title { font-size:22px; font-weight:bold; text-align:center; margin-bottom:25px; }
+.form-group { margin-bottom:15px; }
+.form-label { display:block; margin-bottom:6px; font-weight:600; font-size:14px; color:#555; }
+.form-input-large { width:100%; padding:14px; border:2px solid #eee; border-radius:14px; font-size:16px; outline:none; background:#f9f9f9; }
+.form-input-large:focus { border-color:#8e54a8; background:#fff; }
+.radio-group { display:flex; gap:8px; margin-top:5px; }
+.radio-option { flex:1; }
+.radio-option input { display:none; }
+.radio-label { display:block; text-align:center; padding:12px; border:2px solid #eee; border-radius:14px; cursor:pointer; font-size:14px; font-weight:500; }
+.radio-option input:checked + .radio-label { background:#8e54a8; color:#fff; border-color:#8e54a8; }
+.btn-save-large { width:100%; padding:16px; background:linear-gradient(90deg,#ff7eb3 0%,#ff758c 100%); color:#fff; border:none; border-radius:14px; font-size:16px; font-weight:bold; margin-top:auto; cursor:pointer; }
+.btn-save-large:disabled { background:#ccc; cursor:wait; }
+.matches-list { width:100%; max-width:360px; background:#fff; border-radius:24px; padding:15px; overflow-y:auto; max-height:60vh; }
+.match-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid #f0f0f0; }
+.match-item a { color:#8e54a8; text-decoration:none; font-weight:600; font-size:13px; }
+.match-avatar { width:50px; height:50px; border-radius:50%; background:#eee; object-fit:cover; display:flex; align-items:center; justify-content:center; font-size:20px; color:#fff; font-weight:bold; }
+.loading-spinner { color:#fff; margin-top:40px; font-size:16px; }
+.error-box { background:#fff; border-radius:16px; padding:16px; max-width:360px; font-size:14px; color:#c0392b; word-break:break-word; }
+.swipe-left { transform:translateX(-120%) rotate(-12deg); opacity:0; }
+.swipe-right { transform:translateX(120%) rotate(12deg); opacity:0; }
+.toast { position:fixed; left:50%; top:20px; transform:translateX(-50%); background:rgba(0,0,0,.8); color:#fff; padding:10px 16px; border-radius:12px; font-size:14px; z-index:999; }
+</style>
 </head>
 <body>
-    <div class="app-container">
-        <div class="header"><h1>💘 LoveDive</h1></div>
-        <div class="main-content">
-            <!-- CARDS SECTION -->
-            <div id="cards-section" class="section active">
-                <div id="cards-wrapper" style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-                    <div class="loading-spinner">Загрузка анкет...</div>
-                </div>
-                <div class="actions-area" id="action-buttons" style="display: none;">
-                    <button class="btn-action btn-skip" onclick="skipProfile()">✖ Пропустить</button>
-                    <button class="btn-action btn-like" onclick="likeProfile()">❤️ Лайк</button>
-                </div>
-            </div>
+<div class="app-container">
+  <div class="header"><h1>💘 LoveDive</h1></div>
+  <div class="main-content">
+    <div id="cards-section" class="section active">
+      <div id="cards-wrapper" style="width:100%;display:flex;flex-direction:column;align-items:center;">
+        <div class="loading-spinner">Загрузка анкет...</div>
+      </div>
+      <div class="actions-area" id="action-buttons" style="display:none;">
+        <button class="btn-action btn-skip" onclick="skipProfile()">✖ Пропустить</button>
+        <button class="btn-action btn-like" onclick="likeProfile()">❤️ Лайк</button>
+      </div>
+    </div>
 
-            <!-- PROFILE SECTION -->
-            <div id="profile-section" class="section profile-section full-screen">
-                <div class="form-container-full">
-                    <div class="form-title">👤 Заполните анкету</div>
-                    <div class="form-group"><label class="form-label">Имя</label><input type="text" id="p-name" class="form-input-large" placeholder="Как вас зовут?"></div>
-                    <div class="form-group"><label class="form-label">Возраст</label><input type="number" id="p-age" class="form-input-large" placeholder="Сколько вам лет?"></div>
-                    <div class="form-group"><label class="form-label">Город</label><input type="text" id="p-city" class="form-input-large" placeholder="Откуда вы?"></div>
-                    <div class="form-group"><label class="form-label">О себе</label><input type="text" id="p-about" class="form-input-large" placeholder="Пару слов о себе..."></div>
-                    <div class="form-group"><label class="form-label">Интересы</label><input type="text" id="p-interests" class="form-input-large" placeholder="Музыка, спорт..."></div>
-                    
-                    <div style="margin-top: 5px; margin-bottom: 15px;">
-                        <label class="form-label">⚙️ Кого ищем?</label>
-                        <div class="radio-group">
-                            <div class="radio-option"><input type="radio" name="gender" id="g-f" value="female"><label class="radio-label" for="g-f">👩 Девушек</label></div>
-                            <div class="radio-option"><input type="radio" name="gender" id="g-m" value="male"><label class="radio-label" for="g-m">👨 Парней</label></div>
-                            <div class="radio-option"><input type="radio" name="gender" id="g-a" value="all" checked><label class="radio-label" for="g-a">✨ Всех</label></div>
-                        </div>
-                    </div>
-                    <button class="btn-save-large" id="btn-save" onclick="saveProfile()">Сохранить и начать</button>
-                </div>
-            </div>
+    <div id="profile-section" class="section profile-section full-screen">
+      <div class="form-container-full">
+        <div class="form-title">👤 Заполните анкету</div>
+        <div class="form-group"><label class="form-label">Имя</label><input type="text" id="p-name" class="form-input-large" placeholder="Как вас зовут?"></div>
+        <div class="form-group"><label class="form-label">Возраст</label><input type="number" id="p-age" class="form-input-large" placeholder="Сколько вам лет?" min="18" max="99"></div>
+        <div class="form-group"><label class="form-label">Город</label><input type="text" id="p-city" class="form-input-large" placeholder="Откуда вы?"></div>
+        <div class="form-group"><label class="form-label">О себе</label><input type="text" id="p-about" class="form-input-large" placeholder="Пару слов о себе..."></div>
+        <div class="form-group"><label class="form-label">Интересы</label><input type="text" id="p-interests" class="form-input-large" placeholder="Музыка, спорт..."></div>
+        <div style="margin-top:5px;margin-bottom:15px;">
+          <label class="form-label">⚙️ Кого ищем?</label>
+          <div class="radio-group">
+            <div class="radio-option"><input type="radio" name="gender" id="g-f" value="female"><label class="radio-label" for="g-f">👩 Девушек</label></div>
+            <div class="radio-option"><input type="radio" name="gender" id="g-m" value="male"><label class="radio-label" for="g-m">👨 Парней</label></div>
+            <div class="radio-option"><input type="radio" name="gender" id="g-a" value="all" checked><label class="radio-label" for="g-a">✨ Всех</label></div>
+          </div>
+        </div>
+        <button class="btn-save-large" id="btn-save" onclick="saveProfile()">Сохранить и начать</button>
+      </div>
+    </div>
 
-            <!-- MATCHES SECTION -->
-            <div id="matches-section" class="section">
-                <div class="matches-list" id="matches-container">
-                    <div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>
-            
+    <div id="matches-section" class="section">
+      <div class="matches-list" id="matches-container">
+        <div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" data-tab="cards" onclick="switchTab('cards')"><span class="nav-icon">💘</span><span>Анкеты</span></div>
+    <div class="nav-item" data-tab="matches" onclick="switchTab('matches')"><span class="nav-icon">💬</span><span>Пары</span></div>
+    <div class="nav-item" data-tab="profile" onclick="switchTab('profile')"><span class="nav-icon">👤</span><span>Профиль</span></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, signInAnonymously, setPersistence, browserLocalPersistence }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getDatabase, ref, get, update, query, orderByChild, limitToLast }
+  from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBhh46XddX6UyuYU3vHxL4B_ZKjt6FOO5I",
+  authDomain: "lovedive-new.firebaseapp.com",
+  databaseURL: "https://lovedive-new-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "lovedive-new",
+  storageBucket: "lovedive-new.firebasestorage.app",
+  messagingSenderId: "981743893744",
+  appId: "1:981743893744:web:a2fc2b699c98324a489635"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const S = { uid:null, vkId:null, photo:null, name:null, profile:null, queue:[], current:null, seen:{}, busy:false };
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2500); }
+function fatal(m){ $('cards-wrapper').innerHTML='<div class="error-box"><b>Ошибка запуска</b><br>'+m+'</div>'; $('action-buttons').style.display='none'; }
+
+window.switchTab = function(tab){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  $(tab+'-section').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===tab));
+  if(tab==='matches') loadMatches();
+  if(tab==='profile') fillForm();
+};
+
+async function initVK(){
+  const bridge = window.vkBridge;           // правильное имя глобального объекта
+  if(!bridge) return;
+  try{
+    await bridge.send('VKWebAppInit');      // обязательный вызов
+    const info = await bridge.send('VKWebAppGetUserInfo');
+    S.vkId = info && info.id ? info.id : null;
+    S.photo = (info && info.photo_200) || null;
+    S.name = (info && info.first_name) || null;
+  }catch(e){ console.warn('VK Bridge:', e); }
+}
+
+async function ensureAuth(){
+  try{ await setPersistence(auth, browserLocalPersistence); }catch(e){}
+  if(auth.currentUser) return auth.currentUser;
+  try{
+    const cred = await signInAnonymously(auth);
+    return cred.user;
+  }catch(e){
+    console.error('signInAnonymously:', e.code, e.message);
+    if(e.code==='auth/operation-not-allowed') fatal('Не включён анонимный вход.<br>Authentication → Sign-in method → Anonymous → Enable.');
+    else if(e.code==='auth/unauthorized-domain') fatal('Домен не добавлен в Authentication → Settings → Authorized domains.');
+    else if(/api-key/i.test(e.code||'')) fatal('Неверный apiKey в firebaseConfig.');
+    else fatal('Firebase Auth: '+(e.code||e.message));
+    throw e;
+  }
+}
+
+async function loadMe(){
+  const snap = await get(ref(db,'users/'+S.uid));
+  const data = snap.exists() ? snap.val() : {};
+  S.profile = data.profile || null;
+  S.seen = data.seen || {};
+  const patch = { lastActive: Date.now() };
+  if(S.vkId) patch.vkId = S.vkId;
+  if(S.photo) patch.photo = S.photo;
+  if(!data.createdAt) patch.createdAt = Date.now();
+  await update(ref(db,'users/'+S.uid), patch);
+}
+
+async function loadQueue(){
+  $('cards-wrapper').innerHTML='<div class="loading-spinner">Загрузка анкет...</div>';
+  let snap;
+  try{
+    snap = await get(query(ref(db,'users'), orderByChild('lastActive'), limitToLast(100)));
+  }catch(e){ console.error(e); fatal('Нет доступа к базе: '+e.message+'<br>Проверьте Rules.'); return; }
+  const all = snap.val() || {};
+  S.queue = Object.keys(all)
+    .filter(id => id!==S.uid && all[id] && all[id].profile && all[id].profile.name && !S.seen[id])
+    .map(id => Object.assign({ id, photo: all[id].photo || null }, all[id].profile))
+    .sort(()=>Math.random()-0.5);
+  renderCard();
+}
+
+function renderCard(){
+  S.current = S.queue.shift() || null;
+  if(!S.current){
+    $('cards-wrapper').innerHTML='<div class="card-container"><div class="empty-message"><h3>Анкеты закончились 🌊</h3><p>Загляните позже.</p></div></div>';
+    $('action-buttons').style.display='none'; return;
+  }
+  const p=S.current, img=p.photo?'<img src="'+p.photo+'" alt="">':'';
+  $('cards-wrapper').innerHTML =
+    '<div class="card-container" id="active-card"><div class="photo-area">'+img+'</div><div class="info-overlay">'+
+    '<div class="user-name">'+esc(p.name)+(p.age?', '+p.age:'')+'</div>'+
+    '<div class="user-details">📍 '+esc(p.city||'Город не указан')+'</div>'+
+    '<div class="user-bio">'+esc(p.about||'')+'</div></div></div>';
+  $('action-buttons').style.display='flex';
+}
+
+async function act(liked){
+  if(S.busy || !S.current) return;
+  S.busy=true;
+  const target=S.current, card=$('active-card');
+  if(card) card.classList.add(liked?'swipe-right':'swipe-left');
+  try{
+    S.seen[target.id]=Date.now();
+    const writes={};
+    writes['users/'+S.uid+'/seen/'+target.id]=Date.now();
+    if(liked){
+      writes['likes/'+S.uid+'/'+target.id]=Date.now();
+      const back=await get(ref(db,'likes/'+target.id+'/'+S.uid));
+      if(back.exists()){
+        writes['matches/'+S.uid+'/'+target.id]=Date.now();
+        writes['matches/'+target.id+'/'+S.uid]=Date.now();
+        toast('💞 Взаимно! Смотрите вкладку «Пары»');
+      }
+    }
+    await update(ref(db,'/'), writes);
+  }catch(e){ console.error(e); toast('Не удалось сохранить действие'); }
+  setTimeout(()=>{ renderCard(); S.busy=false; },250);
+}
+window.likeProfile=()=>act(true);
+window.skipProfile=()=>act(false);
+
+function fillForm(){
+  const p=S.profile||{};
+  $('p-name').value=p.name||S.name||'';
+  $('p-age').value=p.age||'';
+  $('p-city').value=p.city||'';
+  $('p-about').value=p.about||'';
+  $('p-interests').value=p.interests||'';
+  const el=document.querySelector('input[name="gender"][value="'+(p.lookingFor||'all')+'"]');
+  if(el) el.checked=true;
+}
+
+window.saveProfile = async function(){
+  if(!S.uid){ toast('Ещё подключаемся, попробуйте через секунду'); return; }
+  const name=$('p-name').value.trim(), age=parseInt($('p-age').value,10), city=$('p-city').value.trim();
+  if(!name){ toast('Введите имя'); return; }
+  if(!age||age<18||age>99){ toast('Возраст от 18 до 99'); return; }
+  if(!city){ toast('Укажите город'); return; }
+  const btn=$('btn-save'); btn.disabled=true; btn.textContent='Сохраняем...';
+  const checked=document.querySelector('input[name="gender"]:checked');
+  const profile={ name, age, city, about:$('p-about').value.trim(), interests:$('p-interests').value.trim(),
+                  lookingFor: checked?checked.value:'all', updatedAt:Date.now() };
+  try{
+    const patch={ profile, lastActive:Date.now() };
+    if(S.photo) patch.photo=S.photo;
+    if(S.vkId) patch.vkId=S.vkId;
+    await update(ref(db,'users/'+S.uid), patch);
+    S.profile=profile; switchTab('cards'); await loadQueue(); toast('Анкета сохранена ✅');
+  }catch(e){ console.error(e); toast('Ошибка сохранения: '+(e.code||e.message)); }
+  finally{ btn.disabled=false; btn.textContent='Сохранить и начать'; }
+};
+
+async function loadMatches(){
+  const box=$('matches-container');
+  box.innerHTML='<div class="empty-message"><p>Загрузка...</p></div>';
+  try{
+    const snap=await get(ref(db,'matches/'+S.uid));
+    const ids=Object.keys(snap.val()||{});
+    if(!ids.length){ box.innerHTML='<div class="empty-message"><h3>Пока пусто 💔</h3><p>Лайкайте анкеты!</p></div>'; return; }
+    const rows=await Promise.all(ids.map(async id=>{
+      const u=(await get(ref(db,'users/'+id))).val()||{}, p=u.profile||{};
+      const link=u.vkId?'https://vk.ru/id'+u.vkId:'#';
+      const av=u.photo?'<img class="match-avatar" src="'+u.photo+'">'
+                      :'<div class="match-avatar" style="background:#8e54a8">'+esc((p.name||'?')[0])+'</div>';
+      return '<div class="match-item">'+av+'<div><div style="font-weight:600">'+esc(p.name||'Анкета удалена')+
+             '</div><a href="'+link+'" target="_blank">Написать во ВКонтакте →</a></div></div>';
+    }));
+    box.innerHTML=rows.join('');
+  }catch(e){ console.error(e); box.innerHTML='<div class="empty-message"><p>Не удалось загрузить пары</p></div>'; }
+}
+
+(async function start(){
+  try{
+    await initVK();
+    const user = await ensureAuth();   // сначала auth
+    S.uid = user.uid;                  // ключ всегда реальный, не "null"
+    await loadMe();                    // только потом БД
+    if(!S.profile){ fillForm(); switchTab('profile'); } else { await loadQueue(); }
+  }catch(e){ console.error('START FAILED', e); }
+})();
+</script>
+</body>
+</html>
