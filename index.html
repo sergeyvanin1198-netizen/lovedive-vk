@@ -348,5 +348,46 @@ async function loadMatches(){
       alert(`Ошибка запуска: ${error.message}`);
     });
 </script>
+  <!-- VK Bridge -->
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+
+<!-- Firebase Logic -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+  // ⚠️ ВСТАВЬТЕ СЮДА ВАШИ ДАННЫЕ ИЗ FIREBASE CONSOLE
+  const firebaseConfig = {
+    apiKey: "AIzaSy...",
+    authDomain: "your-project.firebaseapp.com",
+    projectId: "your-project",
+    storageBucket: "your-project.appspot.com",
+    messagingSenderId: "...",
+    appId: "..."
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+
+  // Инициализация VK Bridge
+  vkBridge.send('VKWebAppInit');
+
+  // Анонимный вход
+  signInAnonymously(auth)
+    .then((userCredential) => {
+      console.log('Auth OK:', userCredential.user.uid);
+      document.getElementById('status').innerText = 'Загружено!'; // Пример обновления UI
+      loadProfiles(userCredential.user.uid); // Ваша функция загрузки
+    })
+    .catch((error) => {
+      console.error(error);
+      alert('Ошибка авторизации: ' + error.message);
+    });
+
+  // Пример функции загрузки (нужно реализовать API запрос к вашему бэкенду)
+  async function loadProfiles(uid) {
+     // Здесь fetch к вашему API (см. Шаг 2)
+  }
+</script>
 </body>
 </html>
