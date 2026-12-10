@@ -29,60 +29,56 @@ pre{background:#0f3460;padding:10px;border-radius:6px;overflow-x:auto;font-size:
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 <script>
 const L=[];
-const add=m=>{L.push(m);log.textContent=L.join('\n')};
+const add=m=>{L.push(m);document.getElementById('log').textContent=L.join('\n')};
 
 async function run(){
-  env.textContent=location.href;
-  env.className='ok';
+  document.getElementById('env').textContent=location.href;
+  document.getElementById('env').className='ok';
   add('[ENV] '+location.href);
 
   if(window.vkBridge){
     try{
       await vkBridge.send('VKWebAppInit');
-      bridge.textContent='✅ VK Bridge доступен';
-      bridge.className='ok';
+      document.getElementById('bridge').textContent='✅ VK Bridge доступен';
+      document.getElementById('bridge').className='ok';
       add('[BRIDGE] OK');
     }catch(e){
-      bridge.textContent='⚠️ VK Bridge есть, но Init failed: '+e.message;
-      bridge.className='err';
-      add('[BRIDGE] Init failed: '+e.message);
+      document.getElementById('bridge').textContent='⚠️ VK Bridge Init failed: '+e.message;
+      document.getElementById('bridge').className='err';
+      add('[BRIDGE] failed: '+e.message);
     }
   }else{
-    bridge.textContent='⚠️ VK Bridge не подключён (режим разработки)';
-    bridge.className='pending';
+    document.getElementById('bridge').textContent='⚠️ VK Bridge не подключён';
+    document.getElementById('bridge').className='pending';
     add('[BRIDGE] not loaded');
   }
 
   try{
     const r=await fetch('/api/me');
-    api.textContent='✅ Сервер отвечает (статус '+r.status+')';
-    api.className='ok';
+    document.getElementById('api').textContent='✅ Статус '+r.status;
+    document.getElementById('api').className='ok';
     add('[API] status '+r.status);
   }catch(e){
-    api.textContent='❌ Сервер недоступен: '+e.message;
-    api.className='err';
+    document.getElementById('api').textContent='❌ '+e.message;
+    document.getElementById('api').className='err';
     add('[API] ERROR: '+e.message);
   }
 
   try{
-    const r=await fetch('/api/auth',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({vk_user_id:999999})
-    });
+    const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:999999})});
     const d=await r.json();
     if(d.token){
-      auth.textContent='✅ Вход успешен, токен получен';
-      auth.className='ok';
-      add('[AUTH] OK, token length: '+d.token.length);
+      document.getElementById('auth').textContent='✅ Токен получен';
+      document.getElementById('auth').className='ok';
+      add('[AUTH] OK');
     }else{
-      auth.textContent='❌ Токен не получен: '+JSON.stringify(d);
-      auth.className='err';
-      add('[AUTH] no token: '+JSON.stringify(d));
+      document.getElementById('auth').textContent='❌ '+JSON.stringify(d);
+      document.getElementById('auth').className='err';
+      add('[AUTH] no token');
     }
   }catch(e){
-    auth.textContent='❌ Ошибка входа: '+e.message;
-    auth.className='err';
+    document.getElementById('auth').textContent='❌ '+e.message;
+    document.getElementById('auth').className='err';
     add('[AUTH] ERROR: '+e.message);
   }
 }
