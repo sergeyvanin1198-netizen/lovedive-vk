@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const server = express();
 const PORT = process.env.PORT || 3000;
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
 const VK_APP_ID  = process.env.VK_APP_ID;
 const VK_SECURE  = process.env.VK_SECURE;
 const ALLOW_DEV  = process.env.ALLOW_DEV === 'true';
