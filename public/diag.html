@@ -16,7 +16,7 @@ pre{background:#0f3460;padding:10px;border-radius:6px;overflow-x:auto;font-size:
 <body>
 <h1>🔍 Диагностика LoveDive</h1>
 
-<div class="test"><b>Окружение</b><div id="env" class="pending">нажмите кнопку</div></div>
+<div class="test"><b>Окружение</b><div id="env" class="pending">—</div></div>
 <div class="test"><b>Сервер доступен</b><div id="api" class="pending">—</div></div>
 <div class="test"><b>Вход /api/auth</b><div id="auth" class="pending">—</div></div>
 <div class="test"><b>VK Bridge</b><div id="bridge" class="pending">—</div></div>
@@ -26,60 +26,36 @@ pre{background:#0f3460;padding:10px;border-radius:6px;overflow-x:auto;font-size:
 <h2 style="margin-top:24px">Лог</h2>
 <pre id="log"></pre>
 
-<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 <script>
-const L=[];
-const add=m=>{L.push(m);document.getElementById('log').textContent=L.join('\n')};
+var L=[];
+function add(m){L.push(m);document.getElementById('log').textContent=L.join('\n');}
+function set(id,text,cls){var el=document.getElementById(id);el.textContent=text;el.className=cls;}
 
 async function run(){
-  document.getElementById('env').textContent=location.href;
-  document.getElementById('env').className='ok';
+  set('env',location.href,'ok');
   add('[ENV] '+location.href);
 
-  if(window.vkBridge){
-    try{
-      await vkBridge.send('VKWebAppInit');
-      document.getElementById('bridge').textContent='✅ VK Bridge доступен';
-      document.getElementById('bridge').className='ok';
-      add('[BRIDGE] OK');
-    }catch(e){
-      document.getElementById('bridge').textContent='⚠️ VK Bridge Init failed: '+e.message;
-      document.getElementById('bridge').className='err';
-      add('[BRIDGE] failed: '+e.message);
-    }
-  }else{
-    document.getElementById('bridge').textContent='⚠️ VK Bridge не подключён';
-    document.getElementById('bridge').className='pending';
-    add('[BRIDGE] not loaded');
-  }
+  var isVK=location.search.indexOf('vk_app_id')!==-1;
+  set('bridge',isVK?'✅ Открыто внутри VK':'⚠️ Вне VK — это нормально',isVK?'ok':'pending');
+  add('[BRIDGE] isVK='+isVK);
 
   try{
-    const r=await fetch('/api/me');
-    document.getElementById('api').textContent='✅ Статус '+r.status;
-    document.getElementById('api').className='ok';
+    var r=await fetch('/api/me');
+    set('api','✅ Сервер отвечает (статус '+r.status+')','ok');
     add('[API] status '+r.status);
   }catch(e){
-    document.getElementById('api').textContent='❌ '+e.message;
-    document.getElementById('api').className='err';
-    add('[API] ERROR: '+e.message);
+    set('api','❌ '+e.message,'err');
+    add('[API] ERROR '+e.message);
   }
 
   try{
-    const r=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:999999})});
-    const d=await r.json();
-    if(d.token){
-      document.getElementById('auth').textContent='✅ Токен получен';
-      document.getElementById('auth').className='ok';
-      add('[AUTH] OK');
-    }else{
-      document.getElementById('auth').textContent='❌ '+JSON.stringify(d);
-      document.getElementById('auth').className='err';
-      add('[AUTH] no token');
-    }
+    var r2=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:999999})});
+    var d=await r2.json();
+    if(d.token){set('auth','✅ Токен получен','ok');add('[AUTH] OK');}
+    else{set('auth','❌ '+JSON.stringify(d),'err');add('[AUTH] '+JSON.stringify(d));}
   }catch(e){
-    document.getElementById('auth').textContent='❌ '+e.message;
-    document.getElementById('auth').className='err';
-    add('[AUTH] ERROR: '+e.message);
+    set('auth','❌ '+e.message,'err');
+    add('[AUTH] ERROR '+e.message);
   }
 }
 </script>
