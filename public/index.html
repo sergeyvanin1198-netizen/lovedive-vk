@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>💘 LoveDive — знакомства</title>
-<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" onerror="window.__bridgeFailed=1"></script>
 <style>
 :root{
   --ink:#140f26;--ink2:#1c1236;--surface:#241a44;--surface2:#2f2158;
@@ -106,12 +106,12 @@ textarea{min-height:76px;resize:vertical}
 .match{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(12,7,24,.86);backdrop-filter:blur(8px)}
 .match.on{display:flex}
 .mpanel{text-align:center;padding:30px 24px;max-width:340px;animation:pop .4s ease}
-.mavas{display:flex;justify-content:center;gap:-10px;margin-bottom:16px}
+.mavas{display:flex;justify-content:center;margin-bottom:16px}
 .mavas .ava{margin:0}
 .mavas .ava:last-child{margin-left:-16px}
 .mtitle{font-size:26px;font-weight:900;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
 .msub{color:var(--lav);font-size:14px;margin-bottom:18px}
-#confetti{position:fixed;inset:0;z-index:79;pointer-events:none}
+.confetti-layer{position:fixed;inset:0;z-index:79;pointer-events:none}
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
 .toast{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:up .25s ease}
 .toast button{margin-left:auto;border:none;background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;font-weight:700;padding:7px 12px;border-radius:10px;cursor:pointer}
@@ -225,44 +225,52 @@ textarea{min-height:76px;resize:vertical}
 <div class="toasts" id="toasts"></div>
 
 <script>
+'use strict';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lsGet(k,f){try{const v=localStorage.getItem(k);return v==null?f:JSON.parse(v);}catch(e){return f;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 const params=new URLSearchParams(location.search);
-new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));
+try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));}catch(e){}
 const isVK=params.has('vk_app_id');
 let token=null,me={vk_id:0,profile:null},poolCards=[],cards=[],undoStack=[],demoMode=false;
-let serverMatches=[],demoMatches=JSON.parse(localStorage.getItem('ld_demo_matches')||'[]');
-let filters={q:'',gender:'all',amin:18,amax:99,sort:'mix'};
-let muted=localStorage.getItem('ld_mute')==='1',AC=null;
+let serverMatches=[],demoMatches=lsGet('ld_demo_matches',[]);
+let filters=Object.assign({q:'',gender:'all',amin:18,amax:99,sort:'mix'},lsGet('ld_filters',{}));
+let muted=lsGet('ld_mute',false),AC=null,suppressClick=0;
 const INTERESTS=['Кофе','Кино','Йога','Путешествия','Музыка','Спорт','Книги','Игры','Фото','Танцы'];
 const HUES=[320,265,205,150,35,0];
 const DEMO=[
  {vk_id:-1,name:'Алина',age:24,gender:'female',city:'Москва',bio:'Люблю утренний кофе и долгие прогулки по набережной. Ищу того, с кем можно молчать уютно.',interests:['Кофе','Йога','Кино'],hue:320,emoji:'🌸',mutual:true,created_at:'2026-12-10'},
  {vk_id:-2,name:'Марк',age:27,gender:'male',city:'Санкт-Петербург',bio:'Гитарист и немного повар. Готовлю пасту лучше, чем играю соло, но работаю над обоими.',interests:['Музыка','Кино'],hue:205,emoji:'🎸',mutual:false,created_at:'2026-12-09'},
- {vk_id:-3,name:'Соня',age:22,gender:'female',city:'Казань',bio:'Студентка-архитектор. Рисую города未来的 и люблю дождь за окном студии.',interests:['Фото','Книги'],hue:265,emoji:'🎨',mutual:false,created_at:'2026-12-11'},
+ {vk_id:-3,name:'Соня',age:22,gender:'female',city:'Казань',bio:'Студентка-архитектор. Рисую города будущего и люблю дождь за окном студии.',interests:['Фото','Книги'],hue:265,emoji:'🎨',mutual:false,created_at:'2026-12-11'},
  {vk_id:-4,name:'Тимур',age:29,gender:'male',city:'Москва',bio:'Бегаю по утрам, читаю фантастику по вечерам. Верю, что лучшие разговоры случаются на кухне.',interests:['Спорт','Книги'],hue:150,emoji:'🏃',mutual:true,created_at:'2026-12-08'},
  {vk_id:-5,name:'Ева',age:26,gender:'female',city:'Екатеринбург',bio:'Танцую contemporary и снимаю плёнку. Ищу соучастника для спонтанных поездок.',interests:['Танцы','Путешествия','Фото'],hue:35,emoji:'💃',mutual:false,created_at:'2026-12-07'},
  {vk_id:-6,name:'Даня',age:25,gender:'male',city:'Новосибирск',bio:'Разработчик днём, диджей ночью. Соберу плейлист под любое настроение.',interests:['Музыка','Игры'],hue:0,emoji:'🎧',mutual:false,created_at:'2026-12-06'},
- {vk_id:-7,name:'Лера',age:23,gender:'female',city:'Москва',bio:'Пеку хлеб и веду блог о растениях. Мой монстера уже здоровается с гостями.',interests:['Кофе','Книги'],hue:150,emoji:'🌿',mutual:false,created_at:'2026-12-05'},
+ {vk_id:-7,name:'Лера',age:23,gender:'female',city:'Москва',bio:'Пеку хлеб и веду блог о растениях. Моя монстера уже здоровается с гостями.',interests:['Кофе','Книги'],hue:150,emoji:'🌿',mutual:false,created_at:'2026-12-05'},
  {vk_id:-8,name:'Артём',age:30,gender:'male',city:'Сочи',bio:'Сёрф, горы и собака по имени Пиксель. Покажу лучшие виды побережья.',interests:['Спорт','Путешествия','Фото'],hue:205,emoji:'🌊',mutual:false,created_at:'2026-12-04'}
 ];
-DEMO[2].bio='Студентка-архитектор. Рисую города будущего и люблю дождь за окном студии.';
 
 function beep(f,d,type,g){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(g||.12,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
-const sLike=()=>{beep(660,.12,'triangle');setTimeout(()=>beep(880,.16,'triangle'),70)};
+const sLike=()=>{beep(660,.12,'triangle');setTimeout(()=>beep(880,.16,'triangle'),70);};
 const sSkip=()=>beep(220,.14,'sine',.09);
 const sMatch=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.14),i*95));
 const sClick=()=>beep(440,.05,'square',.05);
 function updSnd(){$('sndbtn').textContent=muted?'🔇':'';$('sndbtn').title=muted?'Включить звук':'Выключить звук';}
-$('sndbtn').onclick=()=>{muted=!muted;localStorage.setItem('ld_mute',muted?'1':'0');updSnd();if(!muted)sClick();};
+$('sndbtn').onclick=()=>{muted=!muted;lsSet('ld_mute',muted);updSnd();if(!muted)sClick();};
 updSnd();
-document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume();},{once:true});
+document.addEventListener('pointerdown',()=>{try{if(AC&&AC.state==='suspended')AC.resume();}catch(e){}},{once:true});
 
 async function api(p,o={}){
   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
   o.headers=Object.assign({'Content-Type':'application/json'},o.headers||{},token?{Authorization:'Bearer '+token}:{});
   o.signal=ctl.signal;
-  try{const r=await fetch(p,o);return await r.json();}finally{clearTimeout(t);}
+  try{
+    const r=await fetch(p,o);
+    const txt=await r.text();
+    let d={};try{d=JSON.parse(txt);}catch(e){}
+    if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+    return d;
+  }finally{clearTimeout(t);}
 }
 function toast(msg,label,fn){
   const d=document.createElement('div');d.className='toast';d.innerHTML='<span>'+esc(msg)+'</span>';
@@ -273,7 +281,7 @@ function show(s){
   document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
   $('s-'+s).classList.add('active');
   document.querySelectorAll('.nitem').forEach(n=>n.classList.toggle('on',n.dataset.s===s));
-  $('nav').style.display='flex';
+  $('nav').style.display=(s==='load'||s==='err')?'none':'flex';
   if(s==='matches')loadMatches();
   if(s==='profile')renderProfile();
 }
@@ -290,6 +298,7 @@ function cardHTML(c){
    +'<div class="pbio">'+esc(p.bio||'')+'</div>'
    +'<div class="tags">'+(p.interests||[]).map(i=>'<span class="tag">'+esc(i)+'</span>').join('')+'</div>';
 }
+function saveFilters(){lsSet('ld_filters',filters);}
 function applyFilters(){
   let list=poolCards.filter(c=>{const p=c.profile||c;
     if(filters.gender!=='all'&&p.gender!==filters.gender)return false;
@@ -302,7 +311,7 @@ function applyFilters(){
 }
 function renderStack(){
   const st=$('stack');st.innerHTML='';
-  if(!cards.length){st.innerHTML='<div class="empty"><div class="big">🌙</div>Анкеты закончились.<br>Обновите ленту или смягчите фильтры.<div style="height:14px"></div><button class="btn ghost" onclick="loadFeed(true)">Обновить ленту</button></div>';$('counter').textContent='';return;}
+  if(!cards.length){st.innerHTML='<div class="empty"><div class="big">🌙</div>Анкеты закончились.<br>Обновите ленту или смягчите фильтры.<div style="height:14px"></div><button class="btn ghost" id="refreshEmpty">Обновить ленту</button></div>';$('counter').textContent='';const b=$('refreshEmpty');if(b)b.onclick=()=>loadFeed(true);return;}
   for(let i=Math.min(2,cards.length-1);i>=0;i--){
     const d=document.createElement('div');d.className='pcard '+(i===0?'top':i===1?'behind1':'behind2');
     d.innerHTML=cardHTML(cards[i]);st.appendChild(d);
@@ -312,53 +321,59 @@ function renderStack(){
 }
 let drag=null;
 function attachDrag(el){
-  el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,dx:0,moved:false};el.setPointerCapture(e.pointerId);el.style.transition='none';});
+  el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,dx:0,moved:false};try{el.setPointerCapture(e.pointerId);}catch(err){}el.style.transition='none';});
   el.addEventListener('pointermove',e=>{if(!drag)return;drag.dx=e.clientX-drag.x;const dy=e.clientY-drag.y;drag.moved=Math.abs(drag.dx)>6||Math.abs(dy)>6;
     el.style.transform='translate('+drag.dx+'px,'+dy*.4+'px) rotate('+drag.dx*.06+'deg)';
     el.querySelector('.stamp.like').style.opacity=Math.max(0,Math.min(1,drag.dx/90));
     el.querySelector('.stamp.nope').style.opacity=Math.max(0,Math.min(1,-drag.dx/90));});
-  el.addEventListener('pointerup',()=>{if(!drag)return;const dx=drag.dx;drag=null;
-    if(dx>90)commit('like',el);else if(dx<-90)commit('skip',el);
+  el.addEventListener('pointerup',()=>{if(!drag)return;const dx=drag.dx,moved=drag.moved;drag=null;if(moved)suppressClick=Date.now();
+    if(dx>90)swipeCard(cards[0],'like',el);else if(dx<-90)swipeCard(cards[0],'skip',el);
     else{el.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';el.style.transform='';el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0);}});
-  el.addEventListener('click',()=>{if(drag&&drag.moved)return;openDrawer(cards[0]);});
+  el.addEventListener('click',()=>{if(Date.now()-suppressClick<300)return;openDrawer(cards[0],'feed');});
 }
-function commit(type,el){
-  if(!cards.length)return;
-  const card=cards[0];
+async function swipeCard(card,type,el){
+  if(!card)return;
+  const idx=cards.indexOf(card);if(idx===-1)return;
   if(el){el.style.transition='transform .28s ease,opacity .28s';el.style.transform='translate('+(type==='like'?600:-600)+'px,-40px) rotate('+(type==='like'?24:-24)+'deg)';el.style.opacity=0;}
   type==='like'?sLike():sSkip();
   setTimeout(async()=>{
-    cards.shift();undoStack.push({card,type,demo:!!card.demo});
+    cards.splice(cards.indexOf(card),1);undoStack.push({card,type,demo:!!card.demo});
     if(!card.demo){try{const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:card.vk_id,type})});if(r.isMatch)showMatch(card);}catch(e){toast('Ошибка свайпа');}}
-    else if(type==='like'&&card.mutual){demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));showMatch(card);}
+    else if(type==='like'&&card.mutual){demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});lsSet('ld_demo_matches',demoMatches);showMatch(card);}
     applyFilters();updBadge();
   },el?260:0);
 }
+function commit(type,el){if(cards.length)swipeCard(cards[0],type,el);}
 $('likeBtn').onclick=()=>commit('like',$('stack').querySelector('.pcard.top'));
 $('skipBtn').onclick=()=>commit('skip',$('stack').querySelector('.pcard.top'));
 $('undoBtn').onclick=async()=>{
   const u=undoStack.pop();if(!u)return toast('Нечего отменять');
   if(!u.demo){try{await api('/api/swipe',{method:'DELETE',body:JSON.stringify({to_vk_id:u.card.vk_id})});}catch(e){}}
-  else{demoMatches=demoMatches.filter(m=>m.vk_id!==u.card.vk_id);localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));}
+  else{demoMatches=demoMatches.filter(m=>m.vk_id!==u.card.vk_id);lsSet('ld_demo_matches',demoMatches);}
   poolCards.unshift(u.card);applyFilters();updBadge();toast('Свайп отменён ↩');
 };
-$('infoBtn').onclick=()=>cards.length&&openDrawer(cards[0]);
+$('infoBtn').onclick=()=>cards.length&&openDrawer(cards[0],'feed');
 document.addEventListener('keydown',e=>{if(!$('s-feed').classList.contains('active'))return;
   if(e.key==='ArrowRight')commit('like',$('stack').querySelector('.pcard.top'));
   if(e.key==='ArrowLeft')commit('skip',$('stack').querySelector('.pcard.top'));
   if(e.key==='z')$('undoBtn').click();});
 
-function openDrawer(c){
+function openDrawer(c,ctx){
   if(!c)return;const p=c.profile||c;
-  $('drawer').innerHTML='<div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>'
+  let html='<div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>'
    +'<div class="pname">'+esc(p.name||'')+', '+esc(p.age||'')+'</div><div class="pcity">📍 '+esc(p.city||'')+'</div>'
    +'<p style="margin:10px 0;line-height:1.6">'+esc(p.bio||'')+'</p>'
    +'<div class="tags">'+(p.interests||[]).map(i=>'<span class="tag">'+esc(i)+'</span>').join('')+'</div>'
-   +'<div style="height:16px"></div><div class="mrow"><button class="btn ghost" id="d-skip">✖ Мимо</button><button class="btn" id="d-like">❤️ Симпатия</button></div>'
-   +(c.demo?'':'<div style="height:10px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none" target="_blank" href="https://vk.com/im?sel='+c.vk_id+'">Открыть диалог в VK</a>');
+   +'<div style="height:16px"></div>';
+  if(ctx==='feed'){html+='<div class="mrow"><button class="btn ghost" id="d-skip">✖ Мимо</button><button class="btn" id="d-like">❤️ Симпатия</button></div>';}
+  else{html+='<button class="btn ghost" id="d-close">Закрыть</button>';}
+  if(!c.demo){html+='<div style="height:10px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://vk.com/im?sel='+c.vk_id+'">Открыть диалог в VK</a>';}
+  $('drawer').innerHTML=html;
   $('drawer').classList.add('open');$('scrim').classList.add('on');
-  $('d-like').onclick=()=>{closeDrawer();commit('like',$('stack').querySelector('.pcard.top'));};
-  $('d-skip').onclick=()=>{closeDrawer();commit('skip',$('stack').querySelector('.pcard.top'));};
+  if(ctx==='feed'){
+    $('d-like').onclick=()=>{closeDrawer();swipeCard(c,'like');};
+    $('d-skip').onclick=()=>{closeDrawer();swipeCard(c,'skip');};
+  }else{$('d-close').onclick=closeDrawer;}
 }
 function closeDrawer(){$('drawer').classList.remove('open');$('scrim').classList.remove('on');}
 $('scrim').onclick=closeDrawer;
@@ -373,8 +388,8 @@ function showMatch(card){
 }
 $('m-next').onclick=()=>$('match').classList.remove('on');
 function confetti(){
-  const cv=document.createElement('canvas');cv.id='confetti';document.body.appendChild(cv);
-  const ctx=cv.getContext('2d');const dpr=Math.min(2,devicePixelRatio||1);
+  const cv=document.createElement('canvas');cv.className='confetti-layer';document.body.appendChild(cv);
+  const ctx=cv.getContext('2d');const dpr=Math.min(2,window.devicePixelRatio||1);
   cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
   const cols=['#ff2e88','#7c4dff','#ffb347','#3ddc97','#4cc9f0'];
   const ps=Array.from({length:70},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*9,vy:-Math.random()*10-3,s:10+Math.random()*14,c:cols[Math.random()*cols.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.3}));
@@ -394,7 +409,6 @@ async function loadFeed(force){
     applyFilters();
   }catch(e){if(force)toast('Не удалось обновить ленту');else throw e;}
 }
-window.loadFeed=loadFeed;
 
 async function loadMatches(){
   try{const d=await api('/api/matches');serverMatches=d.matches||[];}catch(e){serverMatches=[];}
@@ -409,7 +423,7 @@ function renderMatches(){
   $('mlist').innerHTML=list.length?list.map((m,i)=>{const p=m.profile||{};
     return '<div class="row" data-i="'+i+'"><div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div><div><div class="nm">'+esc(p.name||'Аноним')+', '+esc(p.age||'')+'</div><div class="sub">📍 '+esc(p.city||'')+(m.demo?' · демо':'')+'</div></div><div class="go">›</div></div>';}).join('')
    :'<div class="empty"><div class="big">💌</div>Пока нет пар.<br>Лайкайте анкеты — взаимность создаёт пару.</div>';
-  $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];openDrawer({...m,demo:m.demo});});
+  $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];openDrawer({...m,demo:m.demo},'match');});
 }
 $('m-q').oninput=renderMatches;$('m-sort').onchange=renderMatches;
 
@@ -445,12 +459,16 @@ $('mo-yes').onclick=async()=>{
   }catch(e){toast('Ошибка удаления');}
 };
 
-$('f-q').oninput=e=>{filters.q=e.target.value;applyFilters();};
-$('f-amin').oninput=e=>{filters.amin=+e.target.value||18;applyFilters();};
-$('f-amax').oninput=e=>{filters.amax=+e.target.value||99;applyFilters();};
-$('f-sort').onchange=e=>{filters.sort=e.target.value;applyFilters();};
-document.querySelectorAll('#f-gender .chip').forEach(c=>c.onclick=()=>{filters.gender=c.dataset.g;document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x===c));applyFilters();sClick();});
-$('f-reset').onclick=()=>{filters={q:'',gender:'all',amin:18,amax:99,sort:'mix'};$('f-q').value='';$('f-amin').value=18;$('f-amax').value=99;$('f-sort').value='mix';document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x.dataset.g==='all'));applyFilters();};
+function restoreFilters(){
+  $('f-q').value=filters.q||'';$('f-amin').value=filters.amin;$('f-amax').value=filters.amax;$('f-sort').value=filters.sort;
+  document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x.dataset.g===filters.gender));
+}
+$('f-q').oninput=e=>{filters.q=e.target.value;saveFilters();applyFilters();};
+$('f-amin').oninput=e=>{filters.amin=+e.target.value||18;saveFilters();applyFilters();};
+$('f-amax').oninput=e=>{filters.amax=+e.target.value||99;saveFilters();applyFilters();};
+$('f-sort').onchange=e=>{filters.sort=e.target.value;saveFilters();applyFilters();};
+document.querySelectorAll('#f-gender .chip').forEach(c=>c.onclick=()=>{filters.gender=c.dataset.g;document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x===c));saveFilters();applyFilters();sClick();});
+$('f-reset').onclick=()=>{filters={q:'',gender:'all',amin:18,amax:99,sort:'mix'};lsSet('ld_filters',filters);restoreFilters();applyFilters();};
 $('refbtn').onclick=async()=>{$('refbtn').classList.add('spin');setTimeout(()=>$('refbtn').classList.remove('spin'),700);
   if($('s-feed').classList.contains('active'))await loadFeed(true);
   if($('s-matches').classList.contains('active'))await loadMatches();
@@ -458,10 +476,14 @@ $('refbtn').onclick=async()=>{$('refbtn').classList.add('spin');setTimeout(()=>$
 $('retrybtn').onclick=init;
 
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);}
+function fail(msg){$('errmsg').textContent=msg;show('err');}
+window.addEventListener('error',e=>{if($('s-load').classList.contains('active'))fail(e.message||'Неизвестная ошибка');});
+setTimeout(()=>{if($('s-load').classList.contains('active'))fail('Сервер не отвечает вовремя. Возможно, Render просыпается — нажмите «Попробовать снова».');},15000);
+
 async function init(){
-  show('load');$('nav').style.display='none';$('loadmsg').textContent='Подключение…';
+  show('load');$('loadmsg').textContent='Подключение…';
   try{
-    if(isVK&&window.vkBridge){try{await withTimeout(vkBridge.send('VKWebAppInit'),2500);}catch(e){}}
+    if(isVK&&window.vkBridge&&!window.__bridgeFailed){try{await withTimeout(vkBridge.send('VKWebAppInit'),2500);}catch(e){}}
     if(isVK)$('vkchip').style.display='inline-block';
     const q={};params.forEach((v,k)=>q[k]=v);
     const a=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
@@ -470,12 +492,12 @@ async function init(){
     const d=await api('/api/init',{method:'POST'});
     me.profile=d.profile||null;
     if(isVK&&window.vkBridge&&!me.profile){try{const u=await withTimeout(vkBridge.send('VKWebAppGetUserInfo'),2500);if(u&&u.first_name)$('p-name').value=u.first_name;}catch(e){}}
+    restoreFilters();
     if(me.profile){show('feed');await loadFeed();}
     else{show('profile');}
     updBadge();
   }catch(e){
-    $('errmsg').textContent=e.message==='Failed to fetch'?'Сервер недоступен. Проверьте интернет или подождите пробуждения Render.':e.message;
-    show('err');
+    fail(e.message==='Failed to fetch'?'Сервер недоступен. Проверьте интернет или подождите пробуждения Render.':(e.message||'Ошибка подключения'));
   }
 }
 init();
