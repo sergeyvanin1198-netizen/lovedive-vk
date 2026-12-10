@@ -117,9 +117,6 @@ textarea{min-height:76px;resize:vertical}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .stat b{display:block;font-size:22px;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
 .stat span{font-size:11px;color:var(--lav)}
-.hues{display:flex;gap:8px}
-.hue{width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}
-.hue.on{border-color:var(--cream);transform:scale(1.12)}
 .phgrid{display:flex;gap:8px;flex-wrap:wrap}
 .phitem{position:relative;width:86px;height:86px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .phitem img{width:100%;height:100%;object-fit:cover}
@@ -231,7 +228,6 @@ textarea{min-height:76px;resize:vertical}
         <div class="full"><label class="lb">Кого ищем</label><div class="chips" id="p-looking"><span class="chip" data-v="female">👩 Девушек</span><span class="chip" data-v="male">👨 Парней</span><span class="chip on" data-v="all">✨ Всех</span></div></div>
         <div class="full"><label class="lb">О себе</label><textarea id="p-bio" placeholder="Пара слов о себе…"></textarea></div>
         <div class="full"><label class="lb">Интересы</label><div class="chips" id="p-int"></div></div>
-        <div class="full"><label class="lb">Цвет карточки</label><div class="hues" id="p-hue"></div></div>
       </div>
       <div style="height:12px"></div>
       <button class="btn" id="p-save">💾 Сохранить анкету</button>
@@ -286,7 +282,6 @@ let serverMatches=[],demoMatches=lsGet('ld_demo_matches',[]),unreadMap={};
 let muted=lsGet('ld_mute',false),AC=null,suppressClick=0;
 const INTERESTS=['Кофе','Кино','Йога','Путешествия','Музыка','Спорт','Книги','Игры','Фото','Танцы'];
 const IEMO={'Кофе':'☕','Кино':'🎬','Йога':'🧘','Путешествия':'✈️','Музыка':'🎵','Спорт':'🏃','Книги':'📚','Игры':'🎮','Фото':'📷','Танцы':'💃'};
-const HUES=[320,265,205,150,35,0];
 const GTEXT={female:'Девушка',male:'Парень'};
 const LTEXT={female:'Девушек',male:'Парней',all:'Всех'};
 const DEMO=[
@@ -338,9 +333,16 @@ function show(s){
 }
 document.querySelectorAll('.nitem').forEach(n=>n.onclick=()=>{sClick();show(n.dataset.s);});
 
+function autoHue(p){
+  p=p||{};
+  if(p.hue!=null)return p.hue;
+  const s=String(p.name||'')+String(p.vk_id||'');
+  let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
+  return h;
+}
 function avaStyle(h){return 'background:conic-gradient(from 210deg,hsl('+h+' 90% 62%),hsl('+((h+60)%360)+' 90% 55%),hsl('+h+' 90% 62%))';}
 function avaHTML(p,cls){p=p||{};const ph=p.photos&&p.photos[0];
-  return '<div class="'+(cls||'rava')+'" style="'+avaStyle(p.hue||320)+'">'+(ph?'<img src="'+ph+'" alt="">':esc(p.emoji||'💫'))+'</div>';}
+  return '<div class="'+(cls||'rava')+'" style="'+avaStyle(autoHue(p))+'">'+(ph?'<img src="'+ph+'" alt="">':esc(p.emoji||'💫'))+'</div>';}
 function activity(c){
   if(c.demo)return 'Была сегодня';
   if(!c.last_active)return 'Недавно';
@@ -354,10 +356,10 @@ function dcardHTML(c){
   const phs=p.photos||[];
   const dotsN=Math.max(1,Math.min(3,phs.length));
   let dots='';for(let i=0;i<dotsN;i++)dots+='<span class="dot'+(i===0?' on':'')+'"></span>';
-  const photo=phs[0]?'<img class="ph" src="'+phs[0]+'" alt="">':'<div class="pemoji" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>';
+  const photo=phs[0]?'<img class="ph" src="'+phs[0]+'" alt="">':'<div class="pemoji" style="'+avaStyle(autoHue(p))+'">'+esc(p.emoji||'💫')+'</div>';
   const ints=(p.interests||[]).map((t,i)=>'<span class="ichip'+(i%2?' hot':'')+'">'+(IEMO[t]||'✨')+' '+esc(t)+'</span>').join('');
   return ''
-   +'<div class="photo" style="'+(phs[0]?'':avaStyle(p.hue||320))+'">'
+   +'<div class="photo" style="'+(phs[0]?'':avaStyle(autoHue(p)))+'">'
    +'<div class="dots">'+dots+'</div>'
    +(c.demo?'<span class="demoflag">ДЕМО</span>':'')
    +'<button class="pinfo" data-act="info" title="Подробнее">ⓘ</button>'
@@ -479,7 +481,8 @@ function openChat(m){
   if(m.demo)return toast('Демо-пара: чат работает только с реальными пользователями');
   chatWith=m;
   $('ch-name').textContent=(m.profile||{}).name||'Аноним';
-  $('ch-ava').outerHTML=avaHTML(m.profile,'rava').replace('class="rava"','class="rava" id="ch-ava"');
+  const av=$('ch-ava');av.style=avaStyle(autoHue(m.profile));
+  av.innerHTML=(m.profile&&m.profile.photos&&m.profile.photos[0])?'<img src="'+m.profile.photos[0]+'">':esc((m.profile||{}).emoji||'💫');
   $('chat').classList.add('on');
   loadMsgs();
   clearInterval(chatTimer);
@@ -498,10 +501,9 @@ async function loadMsgs(){
     const d=await api('/api/messages?with='+chatWith.vk_id);
     const list=d.messages||[];
     const b=$('cbody');
-    const atBottom=b.scrollHeight-b.scrollTop-b.clientHeight<80;
     b.innerHTML=list.length?list.map(m=>'<div class="msg '+(m.from_vk_id===me.vk_id?'out':'in')+'">'+esc(m.text)+'<span class="t">'+new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>').join('')
       :'<div class="emptylist"><div class="big">💬</div>Напишите первое сообщение!</div>';
-    if(atBottom||list.length)b.scrollTop=b.scrollHeight;
+    b.scrollTop=b.scrollHeight;
     await api('/api/messages/read',{method:'POST',body:JSON.stringify({with:chatWith.vk_id})});
   }catch(e){}
 }
@@ -570,7 +572,7 @@ function renderMatches(){
   $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];sClick();openChat(m);});
 }
 
-let pGender=null,pLooking='all',pInt=new Set(),pHue=320,pPhotos=[];
+let pGender=null,pLooking='all',pInt=new Set(),pPhotos=[];
 function renderPhotos(){
   $('p-photos').innerHTML=pPhotos.map((u,i)=>'<div class="phitem"><img src="'+u+'"><button data-i="'+i+'" title="Убрать">✕</button></div>').join('')+(pPhotos.length<3?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
   $('p-photos').querySelectorAll('.phitem button').forEach(b=>b.onclick=()=>{pPhotos.splice(+b.dataset.i,1);renderPhotos();});
@@ -599,20 +601,18 @@ $('phfile').onchange=e=>{
 function renderProfile(){
   const p=me.profile||{};
   $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
-  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pHue=p.hue||320;pPhotos=(p.photos||[]).slice(0,3);
+  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pPhotos=(p.photos||[]).slice(0,3);
   renderPhotos();
   document.querySelectorAll('#p-gender .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pGender));
   document.querySelectorAll('#p-looking .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pLooking));
   $('p-int').innerHTML=INTERESTS.map(i=>'<span class="chip'+(pInt.has(i)?' on':'')+'" data-i="'+i+'">'+(IEMO[i]||'')+' '+i+'</span>').join('');
   $('p-int').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const i=c.dataset.i;pInt.has(i)?pInt.delete(i):pInt.add(i);c.classList.toggle('on');sClick();});
-  $('p-hue').innerHTML=HUES.map(h=>'<span class="hue'+(h===pHue?' on':'')+'" data-h="'+h+'" style="'+avaStyle(h)+'"></span>').join('');
-  $('p-hue').querySelectorAll('.hue').forEach(s=>s.onclick=()=>{pHue=+s.dataset.h;document.querySelectorAll('#p-hue .hue').forEach(x=>x.classList.toggle('on',+x.dataset.h===pHue));sClick();});
   api('/api/stats').then(s=>{$('st-likes').textContent=s.likes||0;$('st-recv').textContent=s.received||0;$('st-match').textContent=(s.matches||0)+demoMatches.length;}).catch(()=>{});
 }
 document.querySelectorAll('#p-gender .chip').forEach(c=>c.onclick=()=>{pGender=c.dataset.v;document.querySelectorAll('#p-gender .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
 document.querySelectorAll('#p-looking .chip').forEach(c=>c.onclick=()=>{pLooking=c.dataset.v;document.querySelectorAll('#p-looking .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
 $('p-save').onclick=async()=>{
-  const p={name:$('p-name').value.trim(),age:+$('p-age').value,gender:pGender,looking:pLooking,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),interests:[...pInt],hue:pHue,emoji:(me.profile||{}).emoji||'🙂',photos:pPhotos};
+  const p={name:$('p-name').value.trim(),age:+$('p-age').value,gender:pGender,looking:pLooking,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),interests:[...pInt],emoji:(me.profile||{}).emoji||'🙂',photos:pPhotos};
   if(!p.name||!p.age||!p.gender)return toast('Заполните имя, возраст и пол');
   const first=!me.profile;me.profile=p;
   try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:p})});toast('Анкета сохранена 💾');if(first){show('feed');loadFeed(true);}else renderProfile();}
