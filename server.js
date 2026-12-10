@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
 const VK_APP_ID = process.env.VK_APP_ID;
 const VK_SECURE = process.env.VK_SECURE;
-const ALLOW_DEV = process.env.ALLOW_DEV === 'true'; // в продакшене поставьте false
+const ALLOW_DEV = process.env.ALLOW_DEV === 'true';
 
 server.use(cors());
 server.use(express.json({ limit: '1mb' }));
@@ -31,8 +31,6 @@ async function initDB() {
   console.log('✅ БД готова');
 }
 
-// Подпись VK Mini Apps: HMAC-SHA256 (base64url) от отсортированных vk_* параметров.
-// Плюс legacy-схема md5 для старых iframe-приложений.
 function vkSignOk(q) {
   if (!VK_SECURE) return false;
   const keys = Object.keys(q).filter(k => k.startsWith('vk_')).sort();
@@ -129,7 +127,6 @@ server.get('/api/stats', auth, ah(async (req, res) => {
 }));
 
 server.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
-server.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
 
 initDB()
   .then(() => server.listen(PORT, () => console.log('🚀 Порт', PORT)))
