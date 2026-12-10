@@ -1,39 +1,145 @@
-// Добавьте эти роуты в server.js
+import express from 'express';
+import cors from 'cors';
+import crypto from 'crypto';
+import pg from 'pg';
+import jwt from 'jsonwebtoken';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-server.use(express.json()); // Убедитесь, что express.json() подключен
+const { Pool } = pg;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Инициализация пользователя
-server.post('/api/init', async (req, res) => {
-    const { vk_id } = req.body;
-    if (!vk_id) return res.status(400).json({ error: 'No vk_id' });
-    
-    try {
-        // Пытаемся найти пользователя
-        const result = await pool.query('SELECT * FROM users WHERE vk_id = $1', [vk_id]);
-        if (result.rows.length > 0) {
-            res.json({ profile: result.rows[0].profile });
-        } else {
-            // Создаем нового, но без профиля
-            await pool.query('INSERT INTO users (vk_id) VALUES ($1) ON CONFLICT DO NOTHING', [vk_id]);
-            res.json({ profile: null });
-        }
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'DB Error' });
-    }
+const server = express();
+const PORT = process.env.PORT || 3000;
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const VK_APP_ID  = process.env.VK_APP_ID;
+const VK_SECURE  = process.env.VK_SECURE;
+const ALLOW_DEV  = process.env.ALLOW_DEV === 'true';
+
+server.use(cors());
+server.use(express.json());
+server.use(express.static(path.join(__dirname, 'public')));
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
 });
 
-// Сохранение профиля
-server.post('/api/save-profile', async (req, res) => {
-    const { vk_id, profile } = req.body;
-    try {
-        await pool.query(
-            'UPDATE users SET profile = $1, last_active = now() WHERE vk_id = $2',
-            [profile, vk_id]
-        );
-        res.json({ success: true });
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'DB Error' });
-    }
+async function initDB() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      vk_id BIGINT PRIMARY KEY,
+      profile JSONB,
+      last_active TIMESTAMPTZ DEFAULT now(),
+      created_at TIMESTAMPTZ DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS swipes (
+      id SERIAL PRIMARY KEY,
+      from_vk_id BIGINT NOT NULL,
+      to_vk_id BIGINT NOT NULL,
+      type TEXT NOT NULL CHECK (type IN ('like','skip')),
+      created_at TIMESTAMPTZ DEFAULT now(),
+      UNIQUE(from_vk_id, to_vk_id)
+    );
+    CREATE TABLE IF NOT EXISTS matches (
+      id SERIAL PRIMARY KEY,
+      user1_vk_id BIGINT NOT NULL,
+      user2_vk_id BIGINT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT now(),
+      UNIQUE(user1_vk_id, user2_vk_id)
+    );
+  `);
+  console.log('✅ БД готова');
+}
+
+function verifyVkSign(query) {
+  if (!VK_SECURE || !VK_APP_ID) return ALLOW_DEV;
+  const sign = query.vk_sign;
+  if (!sign) return false;
+  const keys = Object.keys(query)
+    .filter(k => k.startsWith('vk_') && k !== 'vk_sign')
+    .sort();
+  const str = keys.map(k => `${k}=${query[k]}`).join('') + VK_SECURE;
+  const hash = crypto.createHash('md5').update(str).digest('hex');
+  return hash === sign && String(query.vk_app_id) === String(VK_APP_ID);
+}
+
+function auth(req, res, next) {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'No token' });
+  try { req.vk_id = jwt.verify(token, JWT_SECRET).vk_id; next(); }
+  catch { res.status(401).json({ error: 'Invalid token' }); }
+}
+
+server.post('/api/auth', (req, res) => {
+  const q = req.body;
+  if (!verifyVkSign(q)) return res.status(403).json({ error: 'Bad sign' });
+  const vk_id = Number(q.vk_user_id) || (ALLOW_DEV ? 999999 : 0);
+  if (!vk_id) return res.status(400).json({ error: 'No vk_user_id' });
+  const token = jwt.sign({ vk_id }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token, vk_id });
 });
+
+server.post('/api/init', auth, async (req, res) => {
+  const r = await pool.query('SELECT profile FROM users WHERE vk_id=$1', [req.vk_id]);
+  if (r.rows.length === 0)
+    await pool.query('INSERT INTO users (vk_id) VALUES ($1) ON CONFLICT DO NOTHING', [req.vk_id]);
+  res.json({ profile: r.rows[0]?.profile || null });
+});
+
+server.post('/api/save-profile', auth, async (req, res) => {
+  await pool.query(
+    'UPDATE users SET profile=$1, last_active=now() WHERE vk_id=$2',
+    [JSON.stringify(req.body.profile), req.vk_id]
+  );
+  res.json({ success: true });
+});
+
+server.get('/api/feed', auth, async (req, res) => {
+  const r = await pool.query(`
+    SELECT vk_id, profile FROM users
+    WHERE vk_id <> $1 AND profile IS NOT NULL
+      AND vk_id NOT IN (SELECT to_vk_id FROM swipes WHERE from_vk_id=$1)
+    ORDER BY random() LIMIT 20`, [req.vk_id]);
+  res.json({ cards: r.rows });
+});
+
+server.post('/api/swipe', auth, async (req, res) => {
+  const { to_vk_id, type } = req.body;
+  await pool.query(
+    'INSERT INTO swipes (from_vk_id,to_vk_id,type) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
+    [req.vk_id, to_vk_id, type]
+  );
+  let isMatch = false;
+  if (type === 'like') {
+    const m = await pool.query(
+      "SELECT 1 FROM swipes WHERE from_vk_id=$1 AND to_vk_id=$2 AND type='like'",
+      [to_vk_id, req.vk_id]
+    );
+    if (m.rows.length) {
+      await pool.query(
+        'INSERT INTO matches (user1_vk_id,user2_vk_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+        [req.vk_id, to_vk_id]
+      );
+      isMatch = true;
+    }
+  }
+  res.json({ isMatch });
+});
+
+server.get('/api/matches', auth, async (req, res) => {
+  const r = await pool.query(`
+    SELECT u.vk_id, u.profile FROM matches m
+    JOIN users u ON u.vk_id = CASE WHEN m.user1_vk_id=$1 THEN m.user2_vk_id ELSE m.user1_vk_id END
+    WHERE m.user1_vk_id=$1 OR m.user2_vk_id=$1
+    ORDER BY m.created_at DESC`, [req.vk_id]);
+  res.json({ matches: r.rows });
+});
+
+server.get('/api/me', auth, async (req, res) => {
+  const r = await pool.query('SELECT vk_id, profile FROM users WHERE vk_id=$1', [req.vk_id]);
+  res.json(r.rows[0] || {});
+});
+
+initDB().then(() => server.listen(PORT, () => console.log('🚀 Порт', PORT)));
