@@ -79,7 +79,7 @@ server.delete('/api/me', auth, ah(async (req, res) => {
 }));
 
 server.get('/api/feed', auth, ah(async (req, res) => {
-  const r = await pool.query(`SELECT vk_id, profile, created_at FROM users
+  const r = await pool.query(`SELECT vk_id, profile, created_at, last_active FROM users
     WHERE vk_id <> $1 AND profile IS NOT NULL
       AND vk_id NOT IN (SELECT to_vk_id FROM swipes WHERE from_vk_id=$1)
     ORDER BY random() LIMIT 30`, [req.vk_id]);
