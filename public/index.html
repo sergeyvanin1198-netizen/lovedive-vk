@@ -3,153 +3,481 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>💘 LoveDive</title>
+<title>💘 LoveDive — знакомства</title>
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;min-height:100vh}
-.header{padding:16px;text-align:center;font-size:20px;font-weight:700}
-.screen{display:none;padding:16px;padding-bottom:90px}
-.screen.active{display:block}
-.loading{text-align:center;padding:60px 20px}
-.spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+:root{
+  --ink:#140f26;--ink2:#1c1236;--surface:#241a44;--surface2:#2f2158;
+  --violet:#7c4dff;--magenta:#ff2e88;--amber:#ffb347;--mint:#3ddc97;--sky:#4cc9f0;--danger:#ff4d5e;
+  --cream:#fff4ea;--lav:#b9a8e6;--line:rgba(185,168,230,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(160deg,#1a1030,#241243 45%,#3a1050);color:var(--cream);overflow-x:hidden}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--ink2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--violet),var(--magenta));border-radius:8px;border:2px solid var(--ink2)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--magenta),var(--amber))}
+*{scrollbar-color:var(--violet) var(--ink2);scrollbar-width:thin}
+.bg{position:fixed;inset:-20%;z-index:-2;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:float 16s ease-in-out infinite alternate}
+.b1{width:46vw;height:46vw;left:-8%;top:-6%;background:radial-gradient(circle,var(--violet),transparent 70%)}
+.b2{width:40vw;height:40vw;right:-6%;top:22%;background:radial-gradient(circle,var(--magenta),transparent 70%);animation-delay:-6s}
+.b3{width:36vw;height:36vw;left:24%;bottom:-10%;background:radial-gradient(circle,var(--sky),transparent 70%);animation-delay:-11s;opacity:.3}
+@keyframes float{to{transform:translate(6%,8%) scale(1.15)}}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+.top{position:fixed;top:0;left:0;right:0;height:56px;z-index:40;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:rgba(20,15,38,.72);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.logo{font-size:19px;font-weight:800;background:linear-gradient(90deg,var(--amber),var(--magenta),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .sp{flex:1}
+.icobtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--cream);font-size:17px;cursor:pointer;transition:.2s}
+.icobtn:hover{border-color:var(--magenta);transform:translateY(-1px)}
+.icobtn.spin{animation:spin .7s linear}
 @keyframes spin{to{transform:rotate(360deg)}}
-.form-group{margin-bottom:14px}
-.form-group label{display:block;margin-bottom:6px;font-size:14px;opacity:.9}
-.form-group input,.form-group textarea{width:100%;padding:12px;border:none;border-radius:10px;font-size:15px;background:rgba(255,255,255,.2);color:#fff}
-.form-group input::placeholder,.form-group textarea::placeholder{color:rgba(255,255,255,.6)}
-.gender-options{display:flex;gap:8px;flex-wrap:wrap}
-.gender-options label{flex:1;min-width:90px;padding:12px;text-align:center;background:rgba(255,255,255,.15);border-radius:10px;cursor:pointer;font-size:14px}
-.gender-options input{display:none}
-.gender-options label:has(input:checked){background:rgba(255,255,255,.4)}
-.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;background:#fff;color:#764ba2;margin-top:10px}
-.card{background:rgba(255,255,255,.15);backdrop-filter:blur(20px);border-radius:20px;padding:24px;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end}
-.card-name{font-size:24px;font-weight:700}
-.card-bio{font-size:15px;line-height:1.5;opacity:.9;margin-top:10px}
-.swipe-actions{display:flex;gap:12px;justify-content:center;margin-top:16px}
-.swipe-btn{width:64px;height:64px;border-radius:50%;border:none;font-size:28px;cursor:pointer}
-.btn-skip{background:rgba(255,255,255,.2)}.btn-like{background:#ff4757}
-.nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:rgba(0,0,0,.3);backdrop-filter:blur(20px);padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
-.nav-item{text-align:center;font-size:11px;opacity:.7;cursor:pointer;padding:4px 12px}
-.nav-item.active{opacity:1}
-.nav-item .icon{font-size:22px;display:block}
-.empty{text-align:center;padding:60px 20px;opacity:.7}
-.match-item{background:rgba(255,255,255,.15);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.vkchip{font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;background:linear-gradient(90deg,var(--sky),var(--violet));color:#08122b}
+main{padding:68px 14px 96px;max-width:560px;margin:0 auto}
+.screen{display:none;animation:up .35s ease}
+.screen.active{display:block}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel{background:rgba(36,26,68,.72);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(12px)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fgrid .full{grid-column:1/-1}
+label.lb{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--lav);margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--ink2);color:var(--cream);font-size:15px;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--magenta);box-shadow:0 0 0 3px rgba(255,46,136,.18)}
+textarea{min-height:76px;resize:vertical}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--ink2);color:var(--lav);font-size:13px;cursor:pointer;transition:.18s;user-select:none}
+.chip.on{background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;border-color:transparent;box-shadow:0 4px 16px rgba(255,46,136,.35)}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;box-shadow:0 8px 24px rgba(124,77,255,.35);transition:.2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--lav);box-shadow:none}
+.btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger);box-shadow:none}
+.stack{position:relative;height:min(56vh,440px);margin:6px 0 14px}
+.pcard{position:absolute;inset:0;border-radius:24px;padding:22px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
+  background:linear-gradient(165deg,var(--surface2),var(--surface) 60%,#1a1030);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.45);touch-action:none;cursor:grab}
+.pcard.behind1{transform:scale(.94) translateY(14px);opacity:.7;pointer-events:none}
+.pcard.behind2{transform:scale(.88) translateY(28px);opacity:.4;pointer-events:none}
+.pcard.top{animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.ava{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;margin-bottom:12px;box-shadow:0 8px 26px rgba(0,0,0,.4);border:3px solid rgba(255,244,234,.25)}
+.pname{font-size:26px;font-weight:800}
+.pcity{color:var(--lav);font-size:13px;margin:4px 0 8px}
+.pbio{font-size:14px;line-height:1.5;opacity:.92;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(76,201,240,.14);color:var(--sky);border:1px solid rgba(76,201,240,.3)}
+.stamp{position:absolute;top:26px;padding:8px 16px;border:3px solid;border-radius:12px;font-size:22px;font-weight:900;letter-spacing:.08em;opacity:0;transform:rotate(-14deg)}
+.stamp.like{left:20px;color:var(--mint);border-color:var(--mint)}
+.stamp.nope{right:20px;color:var(--danger);border-color:var(--danger);transform:rotate(14deg)}
+.demoflag{position:absolute;top:14px;right:14px;font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(255,179,71,.16);color:var(--amber);border:1px solid rgba(255,179,71,.4)}
+.actions{display:flex;gap:12px;justify-content:center;align-items:center}
+.abtn{width:60px;height:60px;border-radius:50%;border:1px solid var(--line);font-size:24px;cursor:pointer;background:var(--surface);color:var(--cream);transition:.18s;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.abtn:hover{transform:translateY(-3px) scale(1.05)}
+.abtn.like{background:linear-gradient(135deg,var(--magenta),var(--danger));border:none}
+.abtn.skip{color:var(--lav)}
+.abtn.small{width:46px;height:46px;font-size:18px}
+.counter{text-align:center;color:var(--lav);font-size:12px;margin-top:10px}
+.empty{text-align:center;padding:50px 16px;color:var(--lav)}
+.empty .big{font-size:44px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;transition:.18s}
+.row:hover{border-color:var(--magenta);transform:translateX(3px)}
+.row .ava{width:50px;height:50px;font-size:24px;margin:0;border-width:2px}
+.row .nm{font-weight:700}
+.row .sub{font-size:12px;color:var(--lav)}
+.row .go{margin-left:auto;color:var(--sky);font-size:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:11px;color:var(--lav)}
+.hues{display:flex;gap:8px}
+.hue{width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}
+.hue.on{border-color:var(--cream);transform:scale(1.12)}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:flex;justify-content:space-around;background:rgba(20,15,38,.85);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.nitem{position:relative;text-align:center;font-size:11px;color:var(--lav);cursor:pointer;padding:4px 18px;border:none;background:none}
+.nitem .i{display:block;font-size:21px;margin-bottom:2px}
+.nitem.on{color:var(--cream)}
+.nitem.on::after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:-4px;width:22px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--magenta),var(--amber))}
+.badge{position:absolute;top:-2px;right:8px;min-width:17px;height:17px;border-radius:9px;background:var(--magenta);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.drawer{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:78vh;overflow:auto;background:var(--ink2);border-top:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));transform:translateY(105%);transition:.32s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:none}
+.scrim{position:fixed;inset:0;z-index:55;background:rgba(10,6,20,.6);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:.3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.match{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(12,7,24,.86);backdrop-filter:blur(8px)}
+.match.on{display:flex}
+.mpanel{text-align:center;padding:30px 24px;max-width:340px;animation:pop .4s ease}
+.mavas{display:flex;justify-content:center;gap:-10px;margin-bottom:16px}
+.mavas .ava{margin:0}
+.mavas .ava:last-child{margin-left:-16px}
+.mtitle{font-size:26px;font-weight:900;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:6px}
+.msub{color:var(--lav);font-size:14px;margin-bottom:18px}
+#confetti{position:fixed;inset:0;z-index:79;pointer-events:none}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:90;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:up .25s ease}
+.toast button{margin-left:auto;border:none;background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;font-weight:700;padding:7px 12px;border-radius:10px;cursor:pointer}
+.modal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(10,6,20,.7)}
+.modal.on{display:flex}
+.mbox{width:min(92vw,360px);background:var(--ink2);border:1px solid var(--line);border-radius:20px;padding:22px;animation:pop .25s ease}
+.mbox h3{margin-bottom:8px}
+.mbox p{color:var(--lav);font-size:14px;margin-bottom:16px}
+.mrow{display:flex;gap:10px}
+.loadwrap{text-align:center;padding:70px 20px}
+.hearts{font-size:34px;animation:beat 1s ease infinite}
+@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.25)}}
+.errwrap{text-align:center;padding:60px 18px}
+.errwrap .big{font-size:46px}
+.errwrap p{color:var(--lav);margin:10px 0 18px;font-size:14px;word-break:break-word}
+.hint{font-size:12px;color:var(--lav);margin-top:10px;line-height:1.5}
+.banner{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--amber);background:rgba(255,179,71,.1);border:1px solid rgba(255,179,71,.35);border-radius:12px;padding:9px 12px;margin-bottom:12px}
+@media(max-width:420px){.fgrid{grid-template-columns:1fr}.stack{height:52vh}}
 </style>
 </head>
 <body>
-<div class="header">💘 LoveDive</div>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 
-<div id="screen-loading" class="screen active"><div class="loading"><div class="spinner"></div><div id="load-msg">Подключение...</div></div></div>
+<header class="top">
+  <div class="logo">💘 LoveDive</div>
+  <div class="sp"></div>
+  <span class="vkchip" id="vkchip" style="display:none">VK</span>
+  <button class="icobtn" id="sndbtn" title="Звук">🔊</button>
+  <button class="icobtn" id="refbtn" title="Обновить">⟳</button>
+</header>
 
-<div id="screen-profile" class="screen">
-<h2 style="margin-bottom:16px">👤 Анкета</h2>
-<div class="form-group"><label>Имя</label><input id="f-name" placeholder="Как вас зовут?"></div>
-<div class="form-group"><label>Возраст</label><input id="f-age" type="number" placeholder="25" min="18" max="99"></div>
-<div class="form-group"><label>Пол</label><div class="gender-options">
-<label><input type="radio" name="gender" value="female"><span>👩 Девушка</span></label>
-<label><input type="radio" name="gender" value="male"><span>👨 Парень</span></label></div></div>
-<div class="form-group"><label>Кого ищем?</label><div class="gender-options">
-<label><input type="radio" name="looking" value="female"><span>👩</span></label>
-<label><input type="radio" name="looking" value="male"><span>👨</span></label>
-<label><input type="radio" name="looking" value="all" checked><span>✨ Всех</span></label></div></div>
-<div class="form-group"><label>Город</label><input id="f-city" placeholder="Москва"></div>
-<div class="form-group"><label>О себе</label><textarea id="f-bio" placeholder="Пара слов о себе..."></textarea></div>
-<button class="btn" onclick="saveProfile()">💾 Сохранить и начать</button>
-</div>
+<main>
+  <div id="s-load" class="screen active"><div class="loadwrap"><div class="hearts">💘</div><p style="margin-top:12px;color:var(--lav)" id="loadmsg">Подключение…</p></div></div>
 
-<div id="screen-feed" class="screen"><div id="feed-container"></div>
-<div class="swipe-actions" id="swipe-actions" style="display:none">
-<button class="swipe-btn btn-skip" onclick="swipe('skip')">✖</button>
-<button class="swipe-btn btn-like" onclick="swipe('like')">❤️</button></div></div>
+  <div id="s-err" class="screen"><div class="errwrap"><div class="big">💔</div><h2>Не удалось подключиться</h2><p id="errmsg"></p><button class="btn" id="retrybtn">Попробовать снова</button><p class="hint">Вне VK вход работает при ALLOW_DEV=true в Render. Внутри VK приложение открывается через vk.com/app54948310.</p></div></div>
 
-<div id="screen-matches" class="screen"><h2 style="margin-bottom:16px">💘 Пары</h2><div id="matches-list"></div></div>
-<div id="screen-me" class="screen"><h2 style="margin-bottom:16px">👤 Профиль</h2><div id="me-info"></div></div>
+  <div id="s-feed" class="screen">
+    <div class="banner" id="demobanner" style="display:none">✨ Демо-анкеты: реальные появятся, когда пользователи заполнят профили</div>
+    <div class="panel">
+      <div class="fgrid">
+        <div class="full"><label class="lb">Поиск по имени / городу</label><input id="f-q" placeholder="Например: Алина или Москва"></div>
+        <div><label class="lb">Возраст от</label><input id="f-amin" type="number" min="18" max="99" value="18"></div>
+        <div><label class="lb">до</label><input id="f-amax" type="number" min="18" max="99" value="99"></div>
+        <div class="full"><label class="lb">Кого показывать</label><div class="chips" id="f-gender">
+          <span class="chip on" data-g="all">✨ Всех</span><span class="chip" data-g="female">👩 Девушек</span><span class="chip" data-g="male">👨 Парней</span></div></div>
+        <div><label class="lb">Сортировка</label><select id="f-sort"><option value="mix">Вперемешку</option><option value="new">Сначала новые</option><option value="age">По возрасту</option></select></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn ghost" id="f-reset">Сбросить</button></div>
+      </div>
+    </div>
+    <div class="stack" id="stack"></div>
+    <div class="actions">
+      <button class="abtn small" id="undoBtn" title="Отменить свайп">↩</button>
+      <button class="abtn skip" id="skipBtn" title="Пропустить">✖</button>
+      <button class="abtn like" id="likeBtn" title="Симпатия">❤️</button>
+      <button class="abtn small" id="infoBtn" title="Подробнее">ⓘ</button>
+    </div>
+    <div class="counter" id="counter"></div>
+  </div>
 
-<div class="nav" id="nav" style="display:none">
-<div class="nav-item active" data-s="feed" onclick="show('feed')"><span class="icon">💘</span>Анкеты</div>
-<div class="nav-item" data-s="matches" onclick="show('matches')"><span class="icon">💬</span>Пары</div>
-<div class="nav-item" data-s="me" onclick="show('me')"><span class="icon">👤</span>Профиль</div>
-</div>
+  <div id="s-matches" class="screen">
+    <h2 style="margin-bottom:12px">💘 Пары</h2>
+    <div class="fgrid" style="margin-bottom:12px">
+      <div><input id="m-q" placeholder="Поиск по парам…"></div>
+      <div><select id="m-sort"><option value="new">Сначала новые</option><option value="name">По имени</option></select></div>
+    </div>
+    <div id="mlist"></div>
+  </div>
+
+  <div id="s-profile" class="screen">
+    <h2 style="margin-bottom:12px">👤 Профиль</h2>
+    <div class="stats">
+      <div class="stat"><b id="st-likes">0</b><span>симпатий</span></div>
+      <div class="stat"><b id="st-recv">0</b><span>вас лайкнули</span></div>
+      <div class="stat"><b id="st-match">0</b><span>пар</span></div>
+    </div>
+    <div class="panel">
+      <div class="fgrid">
+        <div class="full"><label class="lb">Имя</label><input id="p-name" placeholder="Как вас зовут?"></div>
+        <div><label class="lb">Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
+        <div><label class="lb">Город</label><input id="p-city" placeholder="Москва"></div>
+        <div class="full"><label class="lb">Ваш пол</label><div class="chips" id="p-gender"><span class="chip" data-v="female">👩 Девушка</span><span class="chip" data-v="male">👨 Парень</span></div></div>
+        <div class="full"><label class="lb">Кого ищем</label><div class="chips" id="p-looking"><span class="chip" data-v="female">👩 Девушек</span><span class="chip" data-v="male">👨 Парней</span><span class="chip on" data-v="all">✨ Всех</span></div></div>
+        <div class="full"><label class="lb">О себе</label><textarea id="p-bio" placeholder="Пара слов о себе…"></textarea></div>
+        <div class="full"><label class="lb">Интересы</label><div class="chips" id="p-int"></div></div>
+        <div class="full"><label class="lb">Цвет карточки</label><div class="hues" id="p-hue"></div></div>
+      </div>
+      <button class="btn" id="p-save">💾 Сохранить анкету</button>
+      <div style="height:10px"></div>
+      <button class="btn danger" id="p-del">Удалить анкету</button>
+    </div>
+  </div>
+</main>
+
+<nav class="nav" id="nav" style="display:none">
+  <button class="nitem on" data-s="feed"><span class="i">💘</span>Анкеты</button>
+  <button class="nitem" data-s="matches"><span class="i">💬</span>Пары<span class="badge" id="mbadge" style="display:none">0</span></button>
+  <button class="nitem" data-s="profile"><span class="i">👤</span>Профиль</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer"></div>
+<div class="match" id="match"><div class="mpanel">
+  <div class="mavas" id="mavas"></div>
+  <div class="mtitle">Взаимная симпатия!</div>
+  <div class="msub" id="msub"></div>
+  <button class="btn" id="m-write">Написать в VK</button>
+  <div style="height:10px"></div>
+  <button class="btn ghost" id="m-next">Продолжить листать</button>
+</div></div>
+<div class="modal" id="modal"><div class="mbox"><h3 id="mo-t"></h3><p id="mo-p"></p><div class="mrow"><button class="btn ghost" id="mo-no">Отмена</button><button class="btn danger" id="mo-yes">Удалить</button></div></div></div>
+<div class="toasts" id="toasts"></div>
 
 <script>
-let token=null,cards=[],current=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search);
-const isVK=location.search.includes('vk_app_id')||location.hash.includes('vk_app_id');
+new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));
+const isVK=params.has('vk_app_id');
+let token=null,me={vk_id:0,profile:null},poolCards=[],cards=[],undoStack=[],demoMode=false;
+let serverMatches=[],demoMatches=JSON.parse(localStorage.getItem('ld_demo_matches')||'[]');
+let filters={q:'',gender:'all',amin:18,amax:99,sort:'mix'};
+let muted=localStorage.getItem('ld_mute')==='1',AC=null;
+const INTERESTS=['Кофе','Кино','Йога','Путешествия','Музыка','Спорт','Книги','Игры','Фото','Танцы'];
+const HUES=[320,265,205,150,35,0];
+const DEMO=[
+ {vk_id:-1,name:'Алина',age:24,gender:'female',city:'Москва',bio:'Люблю утренний кофе и долгие прогулки по набережной. Ищу того, с кем можно молчать уютно.',interests:['Кофе','Йога','Кино'],hue:320,emoji:'🌸',mutual:true,created_at:'2026-12-10'},
+ {vk_id:-2,name:'Марк',age:27,gender:'male',city:'Санкт-Петербург',bio:'Гитарист и немного повар. Готовлю пасту лучше, чем играю соло, но работаю над обоими.',interests:['Музыка','Кино'],hue:205,emoji:'🎸',mutual:false,created_at:'2026-12-09'},
+ {vk_id:-3,name:'Соня',age:22,gender:'female',city:'Казань',bio:'Студентка-архитектор. Рисую города未来的 и люблю дождь за окном студии.',interests:['Фото','Книги'],hue:265,emoji:'🎨',mutual:false,created_at:'2026-12-11'},
+ {vk_id:-4,name:'Тимур',age:29,gender:'male',city:'Москва',bio:'Бегаю по утрам, читаю фантастику по вечерам. Верю, что лучшие разговоры случаются на кухне.',interests:['Спорт','Книги'],hue:150,emoji:'🏃',mutual:true,created_at:'2026-12-08'},
+ {vk_id:-5,name:'Ева',age:26,gender:'female',city:'Екатеринбург',bio:'Танцую contemporary и снимаю плёнку. Ищу соучастника для спонтанных поездок.',interests:['Танцы','Путешествия','Фото'],hue:35,emoji:'💃',mutual:false,created_at:'2026-12-07'},
+ {vk_id:-6,name:'Даня',age:25,gender:'male',city:'Новосибирск',bio:'Разработчик днём, диджей ночью. Соберу плейлист под любое настроение.',interests:['Музыка','Игры'],hue:0,emoji:'🎧',mutual:false,created_at:'2026-12-06'},
+ {vk_id:-7,name:'Лера',age:23,gender:'female',city:'Москва',bio:'Пеку хлеб и веду блог о растениях. Мой монстера уже здоровается с гостями.',interests:['Кофе','Книги'],hue:150,emoji:'🌿',mutual:false,created_at:'2026-12-05'},
+ {vk_id:-8,name:'Артём',age:30,gender:'male',city:'Сочи',bio:'Сёрф, горы и собака по имени Пиксель. Покажу лучшие виды побережья.',interests:['Спорт','Путешествия','Фото'],hue:205,emoji:'🌊',mutual:false,created_at:'2026-12-04'}
+];
+DEMO[2].bio='Студентка-архитектор. Рисую города будущего и люблю дождь за окном студии.';
 
-function withTimeout(p,ms){
-  return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('bridge timeout')),ms))]);
-}
+function beep(f,d,type,g){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;gn.gain.setValueAtTime(g||.12,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+const sLike=()=>{beep(660,.12,'triangle');setTimeout(()=>beep(880,.16,'triangle'),70)};
+const sSkip=()=>beep(220,.14,'sine',.09);
+const sMatch=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.14),i*95));
+const sClick=()=>beep(440,.05,'square',.05);
+function updSnd(){$('sndbtn').textContent=muted?'🔇':'';$('sndbtn').title=muted?'Включить звук':'Выключить звук';}
+$('sndbtn').onclick=()=>{muted=!muted;localStorage.setItem('ld_mute',muted?'1':'0');updSnd();if(!muted)sClick();};
+updSnd();
+document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume();},{once:true});
 
 async function api(p,o={}){
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
   o.headers=Object.assign({'Content-Type':'application/json'},o.headers||{},token?{Authorization:'Bearer '+token}:{});
-  const r=await fetch(p,o);
-  return r.json();
+  o.signal=ctl.signal;
+  try{const r=await fetch(p,o);return await r.json();}finally{clearTimeout(t);}
+}
+function toast(msg,label,fn){
+  const d=document.createElement('div');d.className='toast';d.innerHTML='<span>'+esc(msg)+'</span>';
+  if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn&&fn();d.remove();};d.appendChild(b);}
+  $('toasts').appendChild(d);setTimeout(()=>d.remove(),label?6000:3500);
+}
+function show(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  $('s-'+s).classList.add('active');
+  document.querySelectorAll('.nitem').forEach(n=>n.classList.toggle('on',n.dataset.s===s));
+  $('nav').style.display='flex';
+  if(s==='matches')loadMatches();
+  if(s==='profile')renderProfile();
+}
+document.querySelectorAll('.nitem').forEach(n=>n.onclick=()=>{sClick();show(n.dataset.s);});
+
+function avaStyle(h){return 'background:conic-gradient(from 210deg,hsl('+h+' 90% 62%),hsl('+((h+60)%360)+' 90% 55%),hsl('+h+' 90% 62%))';}
+function cardHTML(c){
+  const p=c.profile||c;
+  return '<div class="stamp like">СИМПАТИЯ</div><div class="stamp nope">МИМО</div>'
+   +(c.demo?'<span class="demoflag">ДЕМО</span>':'')
+   +'<div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>'
+   +'<div class="pname">'+esc(p.name||'Аноним')+', '+esc(p.age||'')+'</div>'
+   +'<div class="pcity">📍 '+esc(p.city||'')+'</div>'
+   +'<div class="pbio">'+esc(p.bio||'')+'</div>'
+   +'<div class="tags">'+(p.interests||[]).map(i=>'<span class="tag">'+esc(i)+'</span>').join('')+'</div>';
+}
+function applyFilters(){
+  let list=poolCards.filter(c=>{const p=c.profile||c;
+    if(filters.gender!=='all'&&p.gender!==filters.gender)return false;
+    if((p.age||0)<filters.amin||(p.age||0)>filters.amax)return false;
+    if(filters.q){const q=filters.q.toLowerCase();if(!((p.name||'')+' '+(p.city||'')+' '+(p.bio||'')).toLowerCase().includes(q))return false;}
+    return true;});
+  if(filters.sort==='age')list=list.slice().sort((a,b)=>(a.profile||a).age-(b.profile||b).age);
+  if(filters.sort==='new')list=list.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  cards=list;renderStack();
+}
+function renderStack(){
+  const st=$('stack');st.innerHTML='';
+  if(!cards.length){st.innerHTML='<div class="empty"><div class="big">🌙</div>Анкеты закончились.<br>Обновите ленту или смягчите фильтры.<div style="height:14px"></div><button class="btn ghost" onclick="loadFeed(true)">Обновить ленту</button></div>';$('counter').textContent='';return;}
+  for(let i=Math.min(2,cards.length-1);i>=0;i--){
+    const d=document.createElement('div');d.className='pcard '+(i===0?'top':i===1?'behind1':'behind2');
+    d.innerHTML=cardHTML(cards[i]);st.appendChild(d);
+    if(i===0)attachDrag(d);
+  }
+  $('counter').textContent='Осталось анкет: '+cards.length+(demoMode?' (демо)':'');
+}
+let drag=null;
+function attachDrag(el){
+  el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,dx:0,moved:false};el.setPointerCapture(e.pointerId);el.style.transition='none';});
+  el.addEventListener('pointermove',e=>{if(!drag)return;drag.dx=e.clientX-drag.x;const dy=e.clientY-drag.y;drag.moved=Math.abs(drag.dx)>6||Math.abs(dy)>6;
+    el.style.transform='translate('+drag.dx+'px,'+dy*.4+'px) rotate('+drag.dx*.06+'deg)';
+    el.querySelector('.stamp.like').style.opacity=Math.max(0,Math.min(1,drag.dx/90));
+    el.querySelector('.stamp.nope').style.opacity=Math.max(0,Math.min(1,-drag.dx/90));});
+  el.addEventListener('pointerup',()=>{if(!drag)return;const dx=drag.dx;drag=null;
+    if(dx>90)commit('like',el);else if(dx<-90)commit('skip',el);
+    else{el.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';el.style.transform='';el.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0);}});
+  el.addEventListener('click',()=>{if(drag&&drag.moved)return;openDrawer(cards[0]);});
+}
+function commit(type,el){
+  if(!cards.length)return;
+  const card=cards[0];
+  if(el){el.style.transition='transform .28s ease,opacity .28s';el.style.transform='translate('+(type==='like'?600:-600)+'px,-40px) rotate('+(type==='like'?24:-24)+'deg)';el.style.opacity=0;}
+  type==='like'?sLike():sSkip();
+  setTimeout(async()=>{
+    cards.shift();undoStack.push({card,type,demo:!!card.demo});
+    if(!card.demo){try{const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:card.vk_id,type})});if(r.isMatch)showMatch(card);}catch(e){toast('Ошибка свайпа');}}
+    else if(type==='like'&&card.mutual){demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));showMatch(card);}
+    applyFilters();updBadge();
+  },el?260:0);
+}
+$('likeBtn').onclick=()=>commit('like',$('stack').querySelector('.pcard.top'));
+$('skipBtn').onclick=()=>commit('skip',$('stack').querySelector('.pcard.top'));
+$('undoBtn').onclick=async()=>{
+  const u=undoStack.pop();if(!u)return toast('Нечего отменять');
+  if(!u.demo){try{await api('/api/swipe',{method:'DELETE',body:JSON.stringify({to_vk_id:u.card.vk_id})});}catch(e){}}
+  else{demoMatches=demoMatches.filter(m=>m.vk_id!==u.card.vk_id);localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));}
+  poolCards.unshift(u.card);applyFilters();updBadge();toast('Свайп отменён ↩');
+};
+$('infoBtn').onclick=()=>cards.length&&openDrawer(cards[0]);
+document.addEventListener('keydown',e=>{if(!$('s-feed').classList.contains('active'))return;
+  if(e.key==='ArrowRight')commit('like',$('stack').querySelector('.pcard.top'));
+  if(e.key==='ArrowLeft')commit('skip',$('stack').querySelector('.pcard.top'));
+  if(e.key==='z')$('undoBtn').click();});
+
+function openDrawer(c){
+  if(!c)return;const p=c.profile||c;
+  $('drawer').innerHTML='<div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>'
+   +'<div class="pname">'+esc(p.name||'')+', '+esc(p.age||'')+'</div><div class="pcity">📍 '+esc(p.city||'')+'</div>'
+   +'<p style="margin:10px 0;line-height:1.6">'+esc(p.bio||'')+'</p>'
+   +'<div class="tags">'+(p.interests||[]).map(i=>'<span class="tag">'+esc(i)+'</span>').join('')+'</div>'
+   +'<div style="height:16px"></div><div class="mrow"><button class="btn ghost" id="d-skip">✖ Мимо</button><button class="btn" id="d-like">❤️ Симпатия</button></div>'
+   +(c.demo?'':'<div style="height:10px"></div><a class="btn ghost" style="display:block;text-align:center;text-decoration:none" target="_blank" href="https://vk.com/im?sel='+c.vk_id+'">Открыть диалог в VK</a>');
+  $('drawer').classList.add('open');$('scrim').classList.add('on');
+  $('d-like').onclick=()=>{closeDrawer();commit('like',$('stack').querySelector('.pcard.top'));};
+  $('d-skip').onclick=()=>{closeDrawer();commit('skip',$('stack').querySelector('.pcard.top'));};
+}
+function closeDrawer(){$('drawer').classList.remove('open');$('scrim').classList.remove('on');}
+$('scrim').onclick=closeDrawer;
+
+function showMatch(card){
+  const p=card.profile||card;const mp=me.profile||{};
+  $('mavas').innerHTML='<div class="ava" style="'+avaStyle(mp.hue||265)+'">'+esc(mp.emoji||'🙂')+'</div><div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>';
+  $('msub').textContent=(mp.name||'Вы')+' и '+p.name+' понравились друг другу';
+  $('m-write').style.display=card.demo?'none':'block';
+  $('m-write').onclick=()=>window.open('https://vk.com/im?sel='+card.vk_id,'_blank');
+  $('match').classList.add('on');sMatch();confetti();
+}
+$('m-next').onclick=()=>$('match').classList.remove('on');
+function confetti(){
+  const cv=document.createElement('canvas');cv.id='confetti';document.body.appendChild(cv);
+  const ctx=cv.getContext('2d');const dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#ff2e88','#7c4dff','#ffb347','#3ddc97','#4cc9f0'];
+  const ps=Array.from({length:70},()=>({x:innerWidth/2,y:innerHeight/2,vx:(Math.random()-.5)*9,vy:-Math.random()*10-3,s:10+Math.random()*14,c:cols[Math.random()*cols.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.3}));
+  const t0=performance.now();
+  (function loop(t){const el=t-t0;ctx.clearRect(0,0,innerWidth,innerHeight);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.font=p.s+'px serif';ctx.fillText('♥',0,0);ctx.restore();});
+    if(el<2300)requestAnimationFrame(loop);else cv.remove();})(t0);
 }
 
-async function init(){
+async function loadFeed(force){
+  $('demobanner').style.display='none';
   try{
-    if(isVK&&window.vkBridge){
-      try{await withTimeout(vkBridge.send('VKWebAppInit'),2500);}catch(e){}
-    }
+    const d=await api('/api/feed');
+    poolCards=(d.cards||[]).map(c=>({...c,profile:c.profile}));
+    demoMode=false;
+    if(!poolCards.length){demoMode=true;poolCards=DEMO.map(c=>({...c,demo:true,profile:c}));$('demobanner').style.display='flex';}
+    applyFilters();
+  }catch(e){if(force)toast('Не удалось обновить ленту');else throw e;}
+}
+window.loadFeed=loadFeed;
+
+async function loadMatches(){
+  try{const d=await api('/api/matches');serverMatches=d.matches||[];}catch(e){serverMatches=[];}
+  renderMatches();updBadge();
+}
+function updBadge(){const n=serverMatches.length+demoMatches.length;const b=$('mbadge');b.style.display=n?'flex':'none';b.textContent=n;}
+function renderMatches(){
+  const q=($('m-q').value||'').toLowerCase();const sort=$('m-sort').value;
+  let list=[...serverMatches,...demoMatches].filter(m=>{const p=m.profile||{};return ((p.name||'')+' '+(p.city||'')).toLowerCase().includes(q);});
+  if(sort==='name')list.sort((a,b)=>((a.profile||{}).name||'').localeCompare((b.profile||{}).name||''));
+  else list.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+  $('mlist').innerHTML=list.length?list.map((m,i)=>{const p=m.profile||{};
+    return '<div class="row" data-i="'+i+'"><div class="ava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div><div><div class="nm">'+esc(p.name||'Аноним')+', '+esc(p.age||'')+'</div><div class="sub">📍 '+esc(p.city||'')+(m.demo?' · демо':'')+'</div></div><div class="go">›</div></div>';}).join('')
+   :'<div class="empty"><div class="big">💌</div>Пока нет пар.<br>Лайкайте анкеты — взаимность создаёт пару.</div>';
+  $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];openDrawer({...m,demo:m.demo});});
+}
+$('m-q').oninput=renderMatches;$('m-sort').onchange=renderMatches;
+
+let pGender=null,pLooking='all',pInt=new Set(),pHue=320;
+function renderProfile(){
+  const p=me.profile||{};
+  $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
+  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pHue=p.hue||320;
+  document.querySelectorAll('#p-gender .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pGender));
+  document.querySelectorAll('#p-looking .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pLooking));
+  $('p-int').innerHTML=INTERESTS.map(i=>'<span class="chip'+(pInt.has(i)?' on':'')+'" data-i="'+i+'">'+i+'</span>').join('');
+  $('p-int').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const i=c.dataset.i;pInt.has(i)?pInt.delete(i):pInt.add(i);c.classList.toggle('on');sClick();});
+  $('p-hue').innerHTML=HUES.map(h=>'<span class="hue'+(h===pHue?' on':'')+'" data-h="'+h+'" style="'+avaStyle(h)+'"></span>').join('');
+  $('p-hue').querySelectorAll('.hue').forEach(s=>s.onclick=()=>{pHue=+s.dataset.h;document.querySelectorAll('#p-hue .hue').forEach(x=>x.classList.toggle('on',+x.dataset.h===pHue));sClick();});
+  api('/api/stats').then(s=>{$('st-likes').textContent=s.likes||0;$('st-recv').textContent=s.received||0;$('st-match').textContent=(s.matches||0)+demoMatches.length;}).catch(()=>{});
+}
+document.querySelectorAll('#p-gender .chip').forEach(c=>c.onclick=()=>{pGender=c.dataset.v;document.querySelectorAll('#p-gender .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
+document.querySelectorAll('#p-looking .chip').forEach(c=>c.onclick=()=>{pLooking=c.dataset.v;document.querySelectorAll('#p-looking .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
+$('p-save').onclick=async()=>{
+  const p={name:$('p-name').value.trim(),age:+$('p-age').value,gender:pGender,looking:pLooking,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),interests:[...pInt],hue:pHue,emoji:(me.profile||{}).emoji||'🙂'};
+  if(!p.name||!p.age||!p.gender)return toast('Заполните имя, возраст и пол');
+  const first=!me.profile;me.profile=p;
+  try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:p})});toast('Анкета сохранена 💾');if(first){show('feed');loadFeed(true);}else renderProfile();}
+  catch(e){toast('Ошибка сохранения');}
+};
+let backup=null;
+$('p-del').onclick=()=>{backup=me.profile;$('mo-t').textContent='Удалить анкету?';$('mo-p').textContent='Профиль исчезнет из ленты. Пары и свайпы сохранятся. Действие можно отменить сразу после удаления.';$('modal').classList.add('on');};
+$('mo-no').onclick=()=>$('modal').classList.remove('on');
+$('mo-yes').onclick=async()=>{
+  $('modal').classList.remove('on');
+  try{await api('/api/me',{method:'DELETE'});me.profile=null;renderProfile();
+    toast('Анкета удалена','Вернуть',async()=>{if(backup){me.profile=backup;await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:backup})});renderProfile();toast('Анкета восстановлена');}});
+  }catch(e){toast('Ошибка удаления');}
+};
+
+$('f-q').oninput=e=>{filters.q=e.target.value;applyFilters();};
+$('f-amin').oninput=e=>{filters.amin=+e.target.value||18;applyFilters();};
+$('f-amax').oninput=e=>{filters.amax=+e.target.value||99;applyFilters();};
+$('f-sort').onchange=e=>{filters.sort=e.target.value;applyFilters();};
+document.querySelectorAll('#f-gender .chip').forEach(c=>c.onclick=()=>{filters.gender=c.dataset.g;document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x===c));applyFilters();sClick();});
+$('f-reset').onclick=()=>{filters={q:'',gender:'all',amin:18,amax:99,sort:'mix'};$('f-q').value='';$('f-amin').value=18;$('f-amax').value=99;$('f-sort').value='mix';document.querySelectorAll('#f-gender .chip').forEach(x=>x.classList.toggle('on',x.dataset.g==='all'));applyFilters();};
+$('refbtn').onclick=async()=>{$('refbtn').classList.add('spin');setTimeout(()=>$('refbtn').classList.remove('spin'),700);
+  if($('s-feed').classList.contains('active'))await loadFeed(true);
+  if($('s-matches').classList.contains('active'))await loadMatches();
+  if($('s-profile').classList.contains('active'))renderProfile();};
+$('retrybtn').onclick=init;
+
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),ms))]);}
+async function init(){
+  show('load');$('nav').style.display='none';$('loadmsg').textContent='Подключение…';
+  try{
+    if(isVK&&window.vkBridge){try{await withTimeout(vkBridge.send('VKWebAppInit'),2500);}catch(e){}}
+    if(isVK)$('vkchip').style.display='inline-block';
     const q={};params.forEach((v,k)=>q[k]=v);
     const a=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
     if(!a.token)throw new Error('auth: '+JSON.stringify(a));
-    token=a.token;
+    token=a.token;me.vk_id=a.vk_id;
     const d=await api('/api/init',{method:'POST'});
-    show(d.profile?'feed':'profile');
-    if(d.profile)loadFeed();
+    me.profile=d.profile||null;
+    if(isVK&&window.vkBridge&&!me.profile){try{const u=await withTimeout(vkBridge.send('VKWebAppGetUserInfo'),2500);if(u&&u.first_name)$('p-name').value=u.first_name;}catch(e){}}
+    if(me.profile){show('feed');await loadFeed();}
+    else{show('profile');}
+    updBadge();
   }catch(e){
-    document.getElementById('load-msg').textContent='❌ '+e.message;
+    $('errmsg').textContent=e.message==='Failed to fetch'?'Сервер недоступен. Проверьте интернет или подождите пробуждения Render.':e.message;
+    show('err');
   }
 }
-
-function show(s){
-  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
-  document.getElementById('screen-'+s).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.s===s));
-  document.getElementById('nav').style.display='flex';
-  if(s==='matches')loadMatches();
-  if(s==='me')loadMe();
-  if(s==='feed'&&!cards.length)loadFeed();
-}
-
-async function saveProfile(){
-  const p={name:f_name.value.trim(),age:+f_age.value,gender:document.querySelector('input[name=gender]:checked')?.value,looking:document.querySelector('input[name=looking]:checked')?.value,city:f_city.value.trim(),bio:f_bio.value.trim()};
-  if(!p.name||!p.age||!p.gender)return alert('Заполните имя, возраст и пол');
-  await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:p})});
-  show('feed');loadFeed();
-}
-
-async function loadFeed(){
-  feed_container.innerHTML='<div class="loading"><div class="spinner"></div></div>';
-  const d=await api('/api/feed');cards=d.cards||[];
-  if(!cards.length){feed_container.innerHTML='<div class="empty">Пока пусто 💔<br>Лайкайте анкеты!</div>';swipe_actions.style.display='none';return;}
-  render();
-}
-
-function render(){
-  current=cards[0];const p=current.profile||{};
-  feed_container.innerHTML='<div class="card"><div class="card-name">'+(p.name||'')+' '+(p.age||'')+'</div>'+(p.city?'<div style="opacity:.7">📍 '+p.city+'</div>':'')+'<div class="card-bio">'+(p.bio||'')+'</div></div>';
-  swipe_actions.style.display='flex';
-}
-
-async function swipe(t){
-  if(!current)return;
-  const d=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:current.vk_id,type:t})});
-  cards.shift();if(d.isMatch)alert('🎉 Взаимная симпатия!');render();
-}
-
-async function loadMatches(){
-  const d=await api('/api/matches');const m=d.matches||[];
-  matches_list.innerHTML=m.length?m.map(x=>'<div class="match-item"><div>💘</div><div><b>'+((x.profile||{}).name||'Аноним')+'</b><br><span style="opacity:.7;font-size:13px">'+((x.profile||{}).city||'')+'</span></div></div>').join(''):'<div class="empty">Пока нет пар 💔</div>';
-}
-
-async function loadMe(){
-  const d=await api('/api/me');const p=d.profile||{};
-  me_info.innerHTML='<div style="background:rgba(255,255,255,.15);border-radius:14px;padding:16px"><b style="font-size:20px">'+(p.name||'—')+'</b> '+(p.age||'')+'<br>'+(p.city?'📍 '+p.city:'')+'<br><br>'+(p.bio||'')+'</div>';
-}
-
 init();
 </script>
 </body>
