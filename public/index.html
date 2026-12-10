@@ -73,26 +73,32 @@ body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gr
 </div>
 
 <script>
-let token=null, cards=[], current=null;
+let token=null,cards=[],current=null;
 const params=new URLSearchParams(location.search);
+const isVK=location.search.includes('vk_app_id')||location.hash.includes('vk_app_id');
 
-async function api(path,opt={}){
-  opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{},token?{Authorization:'Bearer '+token}:{});
-  const r=await fetch(path,opt);
-  if(!r.ok) throw new Error('HTTP '+r.status);
+function withTimeout(p,ms){
+  return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('bridge timeout')),ms))]);
+}
+
+async function api(p,o={}){
+  o.headers=Object.assign({'Content-Type':'application/json'},o.headers||{},token?{Authorization:'Bearer '+token}:{});
+  const r=await fetch(p,o);
   return r.json();
 }
 
 async function init(){
   try{
-    if(window.vkBridge) await vkBridge.send('VKWebAppInit');
-    const q={}; params.forEach((v,k)=>q[k]=v);
-    const auth=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
-    if(!auth.token) throw new Error('auth failed');
-    token=auth.token;
+    if(isVK&&window.vkBridge){
+      try{await withTimeout(vkBridge.send('VKWebAppInit'),2500);}catch(e){}
+    }
+    const q={};params.forEach((v,k)=>q[k]=v);
+    const a=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
+    if(!a.token)throw new Error('auth: '+JSON.stringify(a));
+    token=a.token;
     const d=await api('/api/init',{method:'POST'});
     show(d.profile?'feed':'profile');
-    if(d.profile) loadFeed();
+    if(d.profile)loadFeed();
   }catch(e){
     document.getElementById('load-msg').textContent='❌ '+e.message;
   }
@@ -126,3 +132,25 @@ function render(){
   current=cards[0];const p=current.profile||{};
   feed_container.innerHTML='<div class="card"><div class="card-name">'+(p.name||'')+' '+(p.age||'')+'</div>'+(p.city?'<div style="opacity:.7">📍 '+p.city+'</div>':'')+'<div class="card-bio">'+(p.bio||'')+'</div></div>';
   swipe_actions.style.display='flex';
+}
+
+async function swipe(t){
+  if(!current)return;
+  const d=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:current.vk_id,type:t})});
+  cards.shift();if(d.isMatch)alert('🎉 Взаимная симпатия!');render();
+}
+
+async function loadMatches(){
+  const d=await api('/api/matches');const m=d.matches||[];
+  matches_list.innerHTML=m.length?m.map(x=>'<div class="match-item"><div>💘</div><div><b>'+((x.profile||{}).name||'Аноним')+'</b><br><span style="opacity:.7;font-size:13px">'+((x.profile||{}).city||'')+'</span></div></div>').join(''):'<div class="empty">Пока нет пар 💔</div>';
+}
+
+async function loadMe(){
+  const d=await api('/api/me');const p=d.profile||{};
+  me_info.innerHTML='<div style="background:rgba(255,255,255,.15);border-radius:14px;padding:16px"><b style="font-size:20px">'+(p.name||'—')+'</b> '+(p.age||'')+'<br>'+(p.city?'📍 '+p.city:'')+'<br><br>'+(p.bio||'')+'</div>';
+}
+
+init();
+</script>
+</body>
+</html>
