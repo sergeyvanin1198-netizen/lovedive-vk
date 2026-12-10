@@ -1,6 +1,9 @@
 {
-  "outputDirectory": "redirect",
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://lovedive-vk.onrender.com/$1",
+      "permanent": false
+    }
   ]
 }
