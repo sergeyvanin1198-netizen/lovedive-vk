@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>💘 LoveDive</title>
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;min-height:100vh}
+.header{padding:16px;text-align:center;font-size:20px;font-weight:700}
+.screen{display:none;padding:16px;padding-bottom:90px}
+.screen.active{display:block}
+.loading{text-align:center;padding:60px 20px}
+.spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;margin-bottom:6px;font-size:14px;opacity:.9}
+.form-group input,.form-group textarea{width:100%;padding:12px;border:none;border-radius:10px;font-size:15px;background:rgba(255,255,255,.2);color:#fff}
+.form-group input::placeholder,.form-group textarea::placeholder{color:rgba(255,255,255,.6)}
+.gender-options{display:flex;gap:8px;flex-wrap:wrap}
+.gender-options label{flex:1;min-width:90px;padding:12px;text-align:center;background:rgba(255,255,255,.15);border-radius:10px;cursor:pointer;font-size:14px}
+.gender-options input{display:none}
+.gender-options label:has(input:checked){background:rgba(255,255,255,.4)}
+.btn{width:100%;padding:14px;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;background:#fff;color:#764ba2;margin-top:10px}
+.card{background:rgba(255,255,255,.15);backdrop-filter:blur(20px);border-radius:20px;padding:24px;min-height:300px;display:flex;flex-direction:column;justify-content:flex-end}
+.card-name{font-size:24px;font-weight:700}
+.card-bio{font-size:15px;line-height:1.5;opacity:.9;margin-top:10px}
+.swipe-actions{display:flex;gap:12px;justify-content:center;margin-top:16px}
+.swipe-btn{width:64px;height:64px;border-radius:50%;border:none;font-size:28px;cursor:pointer}
+.btn-skip{background:rgba(255,255,255,.2)}.btn-like{background:#ff4757}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:rgba(0,0,0,.3);backdrop-filter:blur(20px);padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.nav-item{text-align:center;font-size:11px;opacity:.7;cursor:pointer;padding:4px 12px}
+.nav-item.active{opacity:1}
+.nav-item .icon{font-size:22px;display:block}
+.empty{text-align:center;padding:60px 20px;opacity:.7}
+.match-item{background:rgba(255,255,255,.15);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+</style>
+</head>
+<body>
+<div class="header">💘 LoveDive</div>
+
+<div id="screen-loading" class="screen active"><div class="loading"><div class="spinner"></div><div id="load-msg">Подключение...</div></div></div>
+
+<div id="screen-profile" class="screen">
+<h2 style="margin-bottom:16px">👤 Анкета</h2>
+<div class="form-group"><label>Имя</label><input id="f-name" placeholder="Как вас зовут?"></div>
+<div class="form-group"><label>Возраст</label><input id="f-age" type="number" placeholder="25" min="18" max="99"></div>
+<div class="form-group"><label>Пол</label><div class="gender-options">
+<label><input type="radio" name="gender" value="female"><span>👩 Девушка</span></label>
+<label><input type="radio" name="gender" value="male"><span>👨 Парень</span></label></div></div>
+<div class="form-group"><label>Кого ищем?</label><div class="gender-options">
+<label><input type="radio" name="looking" value="female"><span>👩</span></label>
+<label><input type="radio" name="looking" value="male"><span>👨</span></label>
+<label><input type="radio" name="looking" value="all" checked><span>✨ Всех</span></label></div></div>
+<div class="form-group"><label>Город</label><input id="f-city" placeholder="Москва"></div>
+<div class="form-group"><label>О себе</label><textarea id="f-bio" placeholder="Пара слов о себе..."></textarea></div>
+<button class="btn" onclick="saveProfile()">💾 Сохранить и начать</button>
+</div>
+
+<div id="screen-feed" class="screen"><div id="feed-container"></div>
+<div class="swipe-actions" id="swipe-actions" style="display:none">
+<button class="swipe-btn btn-skip" onclick="swipe('skip')">✖</button>
+<button class="swipe-btn btn-like" onclick="swipe('like')">❤️</button></div></div>
+
+<div id="screen-matches" class="screen"><h2 style="margin-bottom:16px">💘 Пары</h2><div id="matches-list"></div></div>
+<div id="screen-me" class="screen"><h2 style="margin-bottom:16px">👤 Профиль</h2><div id="me-info"></div></div>
+
+<div class="nav" id="nav" style="display:none">
+<div class="nav-item active" data-s="feed" onclick="show('feed')"><span class="icon">💘</span>Анкеты</div>
+<div class="nav-item" data-s="matches" onclick="show('matches')"><span class="icon">💬</span>Пары</div>
+<div class="nav-item" data-s="me" onclick="show('me')"><span class="icon">👤</span>Профиль</div>
+</div>
+
+<script>
+let token=null, cards=[], current=null;
+const params=new URLSearchParams(location.search);
+
+async function api(path,opt={}){
+  opt.headers=Object.assign({'Content-Type':'application/json'},opt.headers||{},token?{Authorization:'Bearer '+token}:{});
+  const r=await fetch(path,opt); return r.json();
+}
+
+async function init(){
+  try{
+    if(window.vkBridge) await vkBridge.send('VKWebAppInit');
+    const q={}; params.forEach((v,k)=>q[k]=v);
+    const auth=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
+    if(!auth.token) throw new Error('auth failed: '+JSON.stringify(auth));
+    token=auth.token;
+    const d=await api('/api/init',{method:'POST'});
+    show(d.profile?'feed':'profile');
+    if(d.profile) loadFeed();
+  }catch(e){
+    document.getElementById('load-msg').textContent='❌ '+e.message;
+  }
+}
+
+function show(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.s===s));
+  document.getElementById('nav').style.display='flex';
+  if(s==='matches')loadMatches(); if(s==='me')loadMe(); if(s==='feed'&&!cards.length)loadFeed();
+}
+
+async function saveProfile(){
+  const p={name:f_name.value.trim(),age:+f_age.value,gender:document.querySelector('input[name=gender]:checked')?.value,looking:document.querySelector('input[name=looking]:checked')?.value,city:f_city.value.trim(),bio:f_bio.value.trim()};
+  if(!p.name||!p.age||!p.gender)return alert('Заполните имя, возраст и пол');
+  await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:p})});
+  show('feed');loadFeed();
+}
+
+async function loadFeed(){
+  feed_container.innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  const d=await api('/api/feed');cards=d.cards||[];
+  if(!cards.length){feed_container.innerHTML='<div class="empty">Пока пусто 💔<br>Лайкайте анкеты!</div>';swipe_actions.style.display='none';return;}
+  render();
+}
+
+function render(){
+  current=cards[0];const p=current.profile||{};
+  feed_container.innerHTML=`<div class="card"><div class="card-name">${p.name||''} ${p.age||''}</div>${p.city?`<div style="opacity:.7">📍 ${p.city}</div>`:''}<div class="card-bio">${p.bio||''}</div></div>`;
+  swipe_actions.style.display='flex';
+}
+
+async function swipe(type){
+  if(!current)return;
+  const d=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:current.vk_id,type})});
+  cards.shift();if(d.isMatch)alert('🎉 Взаимная симпатия!');render();
+}
+
+async function loadMatches(){
+  const d=await api('/api/matches');const m=d.matches||[];
+  matches_list.innerHTML=m.length?m.map(x=>`<div class="match-item"><div>💘</div><div><b>${(x.profile||{}).name||'Аноним'}</b><br><span style="opacity:.7;font-size:13px">${(x.profile||{}).city||''}</span></div></div>`).join(''):'<div class="empty">Пока нет пар 💔</div>';
+}
+
+async function loadMe(){
+  const d=await api('/api/me');const p=d.profile||{};
+  me_info.innerHTML=`<div style="background:rgba(255,255,255,.15);border-radius:14px;padding:16px"><b style="font-size:20px">${p.name||'—'}</b> ${p.age||''}<br>${p.city?'📍 '+p.city:''}<br><br>${p.bio||''}</div>`;
+}
+
+init();
+</script>
+</body>
+</html>
