@@ -16,7 +16,7 @@ const VK_SECURE = process.env.VK_SECURE;
 const ALLOW_DEV = process.env.ALLOW_DEV === 'true';
 
 server.use(cors());
-server.use(express.json({ limit: '1mb' }));
+server.use(express.json({ limit: '8mb' }));
 server.use(express.static(path.join(__dirname, 'public')));
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
@@ -27,6 +27,9 @@ async function initDB() {
     CREATE TABLE IF NOT EXISTS users (vk_id BIGINT PRIMARY KEY, profile JSONB, last_active TIMESTAMPTZ DEFAULT now(), created_at TIMESTAMPTZ DEFAULT now());
     CREATE TABLE IF NOT EXISTS swipes (id SERIAL PRIMARY KEY, from_vk_id BIGINT NOT NULL, to_vk_id BIGINT NOT NULL, type TEXT NOT NULL CHECK (type IN ('like','skip')), created_at TIMESTAMPTZ DEFAULT now(), UNIQUE(from_vk_id,to_vk_id));
     CREATE TABLE IF NOT EXISTS matches (id SERIAL PRIMARY KEY, user1_vk_id BIGINT NOT NULL, user2_vk_id BIGINT NOT NULL, created_at TIMESTAMPTZ DEFAULT now(), UNIQUE(user1_vk_id,user2_vk_id));
+    CREATE TABLE IF NOT EXISTS messages (id SERIAL PRIMARY KEY, from_vk_id BIGINT NOT NULL, to_vk_id BIGINT NOT NULL, text TEXT NOT NULL, read BOOLEAN DEFAULT false, created_at TIMESTAMPTZ DEFAULT now());
+    CREATE INDEX IF NOT EXISTS idx_msg_pair ON messages (from_vk_id, to_vk_id, id);
+    CREATE INDEX IF NOT EXISTS idx_msg_unread ON messages (to_vk_id, read);
   `);
   console.log('✅ БД готова');
 }
@@ -48,6 +51,11 @@ function auth(req, res, next) {
   if (!t) return res.status(401).json({ error: 'No token' });
   try { req.vk_id = jwt.verify(t, JWT_SECRET).vk_id; next(); }
   catch { res.status(401).json({ error: 'Invalid token' }); }
+}
+
+async function isMatch(a, b) {
+  const r = await pool.query('SELECT 1 FROM matches WHERE (user1_vk_id=$1 AND user2_vk_id=$2) OR (user1_vk_id=$2 AND user2_vk_id=$1)', [a, b]);
+  return r.rows.length > 0;
 }
 
 server.get('/api/health', (req, res) => res.json({ ok: true, dev: ALLOW_DEV }));
@@ -89,15 +97,15 @@ server.get('/api/feed', auth, ah(async (req, res) => {
 server.post('/api/swipe', auth, ah(async (req, res) => {
   const { to_vk_id, type } = req.body;
   await pool.query('INSERT INTO swipes (from_vk_id,to_vk_id,type) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [req.vk_id, to_vk_id, type]);
-  let isMatch = false;
+  let isM = false;
   if (type === 'like') {
     const m = await pool.query("SELECT 1 FROM swipes WHERE from_vk_id=$1 AND to_vk_id=$2 AND type='like'", [to_vk_id, req.vk_id]);
     if (m.rows.length) {
       await pool.query('INSERT INTO matches (user1_vk_id,user2_vk_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.vk_id, to_vk_id]);
-      isMatch = true;
+      isM = true;
     }
   }
-  res.json({ isMatch });
+  res.json({ isMatch: isM });
 }));
 
 server.delete('/api/swipe', auth, ah(async (req, res) => {
@@ -124,6 +132,36 @@ server.get('/api/stats', auth, ah(async (req, res) => {
   const b = await pool.query("SELECT count(*)::int AS n FROM swipes WHERE to_vk_id=$1 AND type='like'", [req.vk_id]);
   const c = await pool.query('SELECT count(*)::int AS n FROM matches WHERE user1_vk_id=$1 OR user2_vk_id=$1', [req.vk_id]);
   res.json({ likes: a.rows[0].n, received: b.rows[0].n, matches: c.rows[0].n });
+}));
+
+server.get('/api/messages', auth, ah(async (req, res) => {
+  const withId = Number(req.query.with);
+  if (!withId) return res.status(400).json({ error: 'No with' });
+  if (!(await isMatch(req.vk_id, withId))) return res.status(403).json({ error: 'Not a match' });
+  const r = await pool.query(`SELECT id, from_vk_id, to_vk_id, text, created_at FROM messages
+    WHERE (from_vk_id=$1 AND to_vk_id=$2) OR (from_vk_id=$2 AND to_vk_id=$1)
+    ORDER BY id DESC LIMIT 200`, [req.vk_id, withId]);
+  res.json({ messages: r.rows.reverse() });
+}));
+
+server.post('/api/messages', auth, ah(async (req, res) => {
+  const to = Number(req.body.to_vk_id);
+  const text = String(req.body.text || '').trim().slice(0, 1000);
+  if (!to || !text) return res.status(400).json({ error: 'Bad message' });
+  if (!(await isMatch(req.vk_id, to))) return res.status(403).json({ error: 'Not a match' });
+  const r = await pool.query('INSERT INTO messages (from_vk_id,to_vk_id,text) VALUES ($1,$2,$3) RETURNING id, from_vk_id, to_vk_id, text, created_at', [req.vk_id, to, text]);
+  res.json({ message: r.rows[0] });
+}));
+
+server.post('/api/messages/read', auth, ah(async (req, res) => {
+  const withId = Number(req.body.with);
+  await pool.query('UPDATE messages SET read=true WHERE from_vk_id=$1 AND to_vk_id=$2 AND read=false', [withId, req.vk_id]);
+  res.json({ success: true });
+}));
+
+server.get('/api/unread', auth, ah(async (req, res) => {
+  const r = await pool.query('SELECT from_vk_id, count(*)::int AS n FROM messages WHERE to_vk_id=$1 AND read=false GROUP BY from_vk_id', [req.vk_id]);
+  res.json({ unread: r.rows });
 }));
 
 server.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
