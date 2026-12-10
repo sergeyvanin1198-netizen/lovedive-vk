@@ -5,59 +5,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LoveDive — диагностика</title>
 <style>
-body{font-family:sans-serif;padding:20px;background:#1a1a2e;color:#fff}
-h1{color:#e94560}
-.test{margin:12px 0;padding:12px;background:#16213e;border-radius:8px}
-.ok{color:#4ecca3}.err{color:#e94560}.pending{color:#aaa}
-button{padding:10px 20px;background:#e94560;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}
-pre{background:#0f3460;padding:10px;border-radius:6px;overflow-x:auto;font-size:13px}
+:root{--ink:#140f26;--surface:#241a44;--violet:#7c4dff;--magenta:#ff2e88;--amber:#ffb347;--mint:#3ddc97;--sky:#4cc9f0;--danger:#ff4d5e;--cream:#fff4ea;--lav:#b9a8e6;--line:rgba(185,168,230,.2)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(160deg,#1a1030,#241243 45%,#3a1050);color:var(--cream);padding:22px;min-height:100vh}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-track{background:#1c1236}::-webkit-scrollbar-thumb{background:linear-gradient(var(--violet),var(--magenta));border-radius:8px}
+h1{font-size:26px;margin-bottom:16px;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+.test{margin:10px 0;padding:14px;background:rgba(36,26,68,.8);border:1px solid var(--line);border-radius:14px}
+.test b{display:block;font-size:13px;margin-bottom:6px;color:var(--lav)}
+.ok{color:var(--mint)}.err{color:var(--danger)}.warn{color:var(--amber)}.pending{color:var(--lav)}
+button{padding:12px 22px;background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+pre{background:#1c1236;border:1px solid var(--line);padding:12px;border-radius:12px;overflow-x:auto;font-size:12px;margin-top:14px;color:var(--sky)}
 </style>
 </head>
 <body>
 <h1>🔍 Диагностика LoveDive</h1>
-
 <div class="test"><b>Окружение</b><div id="env" class="pending">—</div></div>
-<div class="test"><b>Сервер доступен</b><div id="api" class="pending">—</div></div>
-<div class="test"><b>Вход /api/auth</b><div id="auth" class="pending">—</div></div>
-<div class="test"><b>VK Bridge</b><div id="bridge" class="pending">—</div></div>
-
+<div class="test"><b>Health /api/health</b><div id="health" class="pending">—</div></div>
+<div class="test"><b>Сервер /api/me (ожидаем 401)</b><div id="api" class="pending">—</div></div>
+<div class="test"><b>Вход /api/auth без подписи (dev)</b><div id="auth" class="pending">—</div></div>
+<div class="test"><b>Вход с неверной подписью (ожидаем 403)</b><div id="badsign" class="pending">—</div></div>
+<div class="test"><b>VK-окружение</b><div id="bridge" class="pending">—</div></div>
 <button onclick="run()">▶ Запустить проверку</button>
-
-<h2 style="margin-top:24px">Лог</h2>
 <pre id="log"></pre>
-
 <script>
 var L=[];
 function add(m){L.push(m);document.getElementById('log').textContent=L.join('\n');}
-function set(id,text,cls){var el=document.getElementById(id);el.textContent=text;el.className=cls;}
-
+function set(id,t,c){var e=document.getElementById(id);e.textContent=t;e.className=c;}
 async function run(){
-  set('env',location.href,'ok');
-  add('[ENV] '+location.href);
-
+  set('env',location.href,'ok');add('[ENV] '+location.href);
   var isVK=location.search.indexOf('vk_app_id')!==-1;
-  set('bridge',isVK?'✅ Открыто внутри VK':'⚠️ Вне VK — это нормально',isVK?'ok':'pending');
-  add('[BRIDGE] isVK='+isVK);
-
-  try{
-    var r=await fetch('/api/me');
-    set('api','✅ Сервер отвечает (статус '+r.status+')','ok');
-    add('[API] status '+r.status);
-  }catch(e){
-    set('api','❌ '+e.message,'err');
-    add('[API] ERROR '+e.message);
-  }
-
-  try{
-    var r2=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:999999})});
-    var d=await r2.json();
-    if(d.token){set('auth','✅ Токен получен','ok');add('[AUTH] OK');}
-    else{set('auth','❌ '+JSON.stringify(d),'err');add('[AUTH] '+JSON.stringify(d));}
-  }catch(e){
-    set('auth','❌ '+e.message,'err');
-    add('[AUTH] ERROR '+e.message);
-  }
+  set('bridge',isVK?'✅ Открыто внутри VK':'⚠️ Вне VK — это нормально для теста','ok');add('[VK] isVK='+isVK);
+  try{var h=await (await fetch('/api/health')).json();set('health','✅ ok='+h.ok+' dev='+h.dev,'ok');add('[HEALTH] '+JSON.stringify(h));}
+  catch(e){set('health','❌ '+e.message,'err');add('[HEALTH] ERR '+e.message);}
+  try{var r=await fetch('/api/me');set('api',r.status===401?'✅ Сервер отвечает (401 — без токена, так и надо)':'⚠️ статус '+r.status,r.status===401?'ok':'warn');add('[API] '+r.status);}
+  catch(e){set('api','❌ '+e.message,'err');add('[API] ERR '+e.message);}
+  try{var r2=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:999999})});var d=await r2.json();
+    if(d.token){set('auth','✅ Токен получен (dev-вход работает)','ok');add('[AUTH] OK');}
+    else{set('auth','⚠️ '+JSON.stringify(d)+' — включите ALLOW_DEV=true в Render для входа вне VK','warn');add('[AUTH] '+JSON.stringify(d));}}
+  catch(e){set('auth','❌ '+e.message,'err');add('[AUTH] ERR '+e.message);}
+  try{var r3=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vk_user_id:1,vk_sign:'fake',vk_app_id:1})});
+    set('badsign',r3.status===403?'✅ Поддельная подпись отклонена (403)':'⚠️ статус '+r3.status,r3.status===403?'ok':'warn');add('[SIGNED] '+r3.status);}
+  catch(e){set('badsign','❌ '+e.message,'err');}
 }
+run();
 </script>
 </body>
 </html>
