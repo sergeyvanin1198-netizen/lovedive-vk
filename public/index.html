@@ -55,7 +55,6 @@ textarea{min-height:76px;resize:vertical}
 .btn:hover{transform:translateY(-2px)}
 .btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--lav);box-shadow:none}
 .btn.danger{background:transparent;border:1px solid var(--danger);color:var(--danger);box-shadow:none}
-/* ===== КАРТОЧКА-АНКЕТА (стиль VK Знакомств) ===== */
 #s-feed{overflow:hidden}
 .stack{position:relative;flex:1;min-height:440px}
 .wrapcard{position:absolute;inset:0}
@@ -106,13 +105,14 @@ textarea{min-height:76px;resize:vertical}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--lav)}
 .empty .big{font-size:44px;margin-bottom:10px}
 .empty .btn{max-width:240px;margin-top:14px}
-/* ===== прочие экраны ===== */
 .row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;transition:.18s}
 .row:hover{border-color:var(--magenta);transform:translateX(3px)}
-.row .rava{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid rgba(255,244,234,.25)}
+.rava{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid rgba(255,244,234,.25);overflow:hidden;flex:0 0 auto}
+.rava img{width:100%;height:100%;object-fit:cover}
 .row .nm2{font-weight:700}
 .row .sub{font-size:12px;color:var(--lav)}
 .row .go{margin-left:auto;color:var(--sky);font-size:18px}
+.unread{width:10px;height:10px;border-radius:50%;background:var(--magenta);box-shadow:0 0 8px var(--magenta);flex:0 0 auto}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
 .stat b{display:block;font-size:22px;background:linear-gradient(90deg,var(--amber),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -120,6 +120,11 @@ textarea{min-height:76px;resize:vertical}
 .hues{display:flex;gap:8px}
 .hue{width:34px;height:34px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}
 .hue.on{border-color:var(--cream);transform:scale(1.12)}
+.phgrid{display:flex;gap:8px;flex-wrap:wrap}
+.phitem{position:relative;width:86px;height:86px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.phitem img{width:100%;height:100%;object-fit:cover}
+.phitem button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;font-size:12px}
+.phadd{width:86px;height:86px;border-radius:14px;border:1px dashed var(--lav);background:var(--ink2);color:var(--lav);font-size:26px;cursor:pointer}
 .nav{flex:0 0 auto;z-index:40;display:flex;justify-content:space-around;background:rgba(20,15,38,.85);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 .nitem{position:relative;text-align:center;font-size:11px;color:var(--lav);cursor:pointer;padding:4px 18px;border:none;background:none}
 .nitem .i{display:block;font-size:21px;margin-bottom:2px}
@@ -130,6 +135,18 @@ textarea{min-height:76px;resize:vertical}
 .drawer.open{transform:none}
 .scrim{position:fixed;inset:0;z-index:55;background:rgba(10,6,20,.6);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:.3s}
 .scrim.on{opacity:1;pointer-events:auto}
+.chat{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:var(--ink)}
+.chat.on{display:flex}
+.chead{flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:rgba(20,15,38,.92);border-bottom:1px solid var(--line)}
+.chead .rava{width:38px;height:38px;font-size:18px}
+.cbody{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:76%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
+.msg.in{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:6px}
+.msg.out{align-self:flex-end;background:linear-gradient(90deg,var(--magenta),var(--violet));border-bottom-right-radius:6px}
+.msg .t{display:block;font-size:10px;opacity:.6;margin-top:4px}
+.cfoot{flex:0 0 auto;display:flex;gap:8px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:rgba(20,15,38,.92);border-top:1px solid var(--line)}
+.cfoot input{flex:1}
+.cfoot button{width:46px;height:46px;border-radius:12px;border:none;background:linear-gradient(90deg,var(--magenta),var(--violet));color:#fff;font-size:18px;cursor:pointer;flex:0 0 auto}
 .match{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(12,7,24,.86);backdrop-filter:blur(8px)}
 .match.on{display:flex}
 .mpanel{text-align:center;padding:30px 24px;max-width:340px;animation:pop .4s ease}
@@ -182,7 +199,7 @@ textarea{min-height:76px;resize:vertical}
 <main>
   <div id="s-load" class="screen active"><div class="loadwrap"><div class="hearts">💘</div><p style="margin-top:12px;color:var(--lav)" id="loadmsg">Подключение…</p></div></div>
 
-  <div id="s-err" class="screen"><div class="errwrap"><div class="big">💔</div><h2>Не удалось подключиться</h2><p id="errmsg"></p><button class="btn" id="retrybtn">Попробовать снова</button><p class="hint">Вне VK вход работает при ALLOW_DEV=true в Render. Внутри VK приложение открывается через ссылку вашего мини-аппа.</p></div></div>
+  <div id="s-err" class="screen"><div class="errwrap"><div class="big">💔</div><h2>Не удалось подключиться</h2><p id="errmsg"></p><button class="btn" id="retrybtn">Попробовать снова</button><p class="hint">Вне VK вход работает при ALLOW_DEV=true в Render. Внутри VK — через ссылку вашего мини-аппа.</p></div></div>
 
   <div id="s-feed" class="screen">
     <div class="col-wide">
@@ -193,7 +210,7 @@ textarea{min-height:76px;resize:vertical}
   </div>
 
   <div id="s-matches" class="screen"><div class="col">
-    <h2 style="margin-bottom:12px">💘 Пары</h2>
+    <h2 style="margin-bottom:12px">💘 Пары и чаты</h2>
     <div id="mlist"></div>
   </div></div>
 
@@ -206,6 +223,7 @@ textarea{min-height:76px;resize:vertical}
     </div>
     <div class="panel">
       <div class="fgrid">
+        <div class="full"><label class="lb">Фото (до 3)</label><div class="phgrid" id="p-photos"></div></div>
         <div class="full"><label class="lb">Имя</label><input id="p-name" placeholder="Как вас зовут?"></div>
         <div><label class="lb">Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
         <div><label class="lb">Город</label><input id="p-city" placeholder="Москва"></div>
@@ -229,13 +247,25 @@ textarea{min-height:76px;resize:vertical}
   <button class="nitem" data-s="profile"><span class="i">👤</span>Профиль</button>
 </nav>
 
+<input type="file" id="phfile" accept="image/*" style="display:none">
 <div class="scrim" id="scrim"></div>
 <div class="drawer" id="drawer"></div>
+
+<div class="chat" id="chat">
+  <div class="chead">
+    <button class="icobtn" id="ch-back">←</button>
+    <div class="rava" id="ch-ava"></div>
+    <div><div style="font-weight:700" id="ch-name"></div><div style="font-size:11px;color:var(--lav)">пара в LoveDive</div></div>
+  </div>
+  <div class="cbody" id="cbody"></div>
+  <div class="cfoot"><input id="ch-input" placeholder="Сообщение…" maxlength="1000"><button id="ch-send">➤</button></div>
+</div>
+
 <div class="match" id="match"><div class="mpanel">
   <div class="mavas" id="mavas"></div>
   <div class="mtitle">Взаимная симпатия!</div>
   <div class="msub" id="msub"></div>
-  <button class="btn" id="m-write">Написать в VK</button>
+  <button class="btn" id="m-chat">💬 Написать в чате</button>
   <div style="height:10px"></div>
   <button class="btn ghost" id="m-next">Продолжить листать</button>
 </div></div>
@@ -251,8 +281,8 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 const params=new URLSearchParams(location.search);
 try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));}catch(e){}
 const isVK=params.has('vk_app_id');
-let token=null,me={vk_id:0,profile:null},poolCards=[],cards=[],undoStack=[],demoMode=false;
-let serverMatches=[],demoMatches=lsGet('ld_demo_matches',[]);
+let token=null,me={vk_id:0,profile:null},poolCards=[],cards=[],undoStack=[],demoMode=false,photoIdx=0;
+let serverMatches=[],demoMatches=lsGet('ld_demo_matches',[]),unreadMap={};
 let muted=lsGet('ld_mute',false),AC=null,suppressClick=0;
 const INTERESTS=['Кофе','Кино','Йога','Путешествия','Музыка','Спорт','Книги','Игры','Фото','Танцы'];
 const IEMO={'Кофе':'☕','Кино':'🎬','Йога':'🧘','Путешествия':'✈️','Музыка':'🎵','Спорт':'🏃','Книги':'📚','Игры':'🎮','Фото':'📷','Танцы':'💃'};
@@ -274,6 +304,7 @@ function beep(f,d,type,g){if(muted)return;try{AC=AC||new (window.AudioContext||w
 const sLike=()=>{beep(660,.12,'triangle');setTimeout(()=>beep(880,.16,'triangle'),70);};
 const sSkip=()=>beep(220,.14,'sine',.09);
 const sMatch=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.14),i*95));
+const sMsg=()=>beep(880,.09,'sine',.1);
 const sClick=()=>beep(440,.05,'square',.05);
 function updSnd(){$('sndbtn').textContent=muted?'🔇':'🔊';}
 $('sndbtn').onclick=()=>{muted=!muted;lsSet('ld_mute',muted);updSnd();if(!muted)sClick();};
@@ -281,7 +312,7 @@ updSnd();
 document.addEventListener('pointerdown',()=>{try{if(AC&&AC.state==='suspended')AC.resume();}catch(e){}},{once:true});
 
 async function api(p,o={}){
-  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),12000);
+  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
   o.headers=Object.assign({'Content-Type':'application/json'},o.headers||{},token?{Authorization:'Bearer '+token}:{});
   o.signal=ctl.signal;
   try{
@@ -308,6 +339,8 @@ function show(s){
 document.querySelectorAll('.nitem').forEach(n=>n.onclick=()=>{sClick();show(n.dataset.s);});
 
 function avaStyle(h){return 'background:conic-gradient(from 210deg,hsl('+h+' 90% 62%),hsl('+((h+60)%360)+' 90% 55%),hsl('+h+' 90% 62%))';}
+function avaHTML(p,cls){p=p||{};const ph=p.photos&&p.photos[0];
+  return '<div class="'+(cls||'rava')+'" style="'+avaStyle(p.hue||320)+'">'+(ph?'<img src="'+ph+'" alt="">':esc(p.emoji||'💫'))+'</div>';}
 function activity(c){
   if(c.demo)return 'Была сегодня';
   if(!c.last_active)return 'Недавно';
@@ -318,12 +351,13 @@ function activity(c){
 }
 function dcardHTML(c){
   const p=c.profile||c;
-  const dotsN=(p.photos&&p.photos.length)?p.photos.length:1;
-  let dots='';for(let i=0;i<Math.min(3,dotsN);i++)dots+='<span class="dot'+(i===0?' on':'')+'"></span>';
-  const photo=p.photo?'<img class="ph" src="'+esc(p.photo)+'" alt="">':'<div class="pemoji" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>';
+  const phs=p.photos||[];
+  const dotsN=Math.max(1,Math.min(3,phs.length));
+  let dots='';for(let i=0;i<dotsN;i++)dots+='<span class="dot'+(i===0?' on':'')+'"></span>';
+  const photo=phs[0]?'<img class="ph" src="'+phs[0]+'" alt="">':'<div class="pemoji" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>';
   const ints=(p.interests||[]).map((t,i)=>'<span class="ichip'+(i%2?' hot':'')+'">'+(IEMO[t]||'✨')+' '+esc(t)+'</span>').join('');
   return ''
-   +'<div class="photo" style="'+(p.photo?'':avaStyle(p.hue||320))+'">'
+   +'<div class="photo" style="'+(phs[0]?'':avaStyle(p.hue||320))+'">'
    +'<div class="dots">'+dots+'</div>'
    +(c.demo?'<span class="demoflag">ДЕМО</span>':'')
    +'<button class="pinfo" data-act="info" title="Подробнее">ⓘ</button>'
@@ -347,6 +381,7 @@ function dcardHTML(c){
    +'</div>';
 }
 function renderStack(){
+  photoIdx=0;
   const st=$('stack');st.innerHTML='';
   if(!cards.length){
     st.innerHTML='<div class="empty"><div class="big">🌙</div>Анкеты закончились.<br>Обновите ленту позже.<button class="btn ghost" id="refreshEmpty">Обновить ленту</button></div>';
@@ -360,7 +395,7 @@ function renderStack(){
     if(i===0){d.innerHTML=dcardHTML(cards[i]);st.appendChild(d);wireCard(d);}
     else{d.innerHTML='<div class="photo sil"></div><div class="info"></div>';st.appendChild(d);}
   }
-  $('counter').textContent='Осталось анкет: '+cards.length+(demoMode?' (демо)':'');
+  $('counter').textContent='Осталось анкет: '+cards.length+(demoMode?' (демо)':'')+' · клик по фото листает фотографии';
 }
 let drag=null;
 function wireCard(card){
@@ -374,7 +409,17 @@ function wireCard(card){
     if(dx>90)swipeCard(cards[0],'like',card);else if(dx<-90)swipeCard(cards[0],'skip',card);
     else{card.style.transition='transform .3s cubic-bezier(.2,.8,.2,1)';card.style.transform='';card.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0);}});
   handle.addEventListener('pointercancel',()=>{drag=null;card.style.transition='transform .3s';card.style.transform='';card.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0);});
-  handle.addEventListener('click',e=>{if(e.target.closest('button'))return;if(Date.now()-suppressClick<300)return;openDrawer(cards[0],'feed');});
+  handle.addEventListener('click',e=>{
+    if(e.target.closest('button'))return;
+    if(Date.now()-suppressClick<300)return;
+    const phs=((cards[0]||{}).profile||{}).photos||[];
+    if(phs.length>1){
+      photoIdx=(photoIdx+1)%phs.length;
+      const img=card.querySelector('img.ph');if(img)img.src=phs[photoIdx];
+      card.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===photoIdx));
+      sClick();
+    }else openDrawer(cards[0],'feed');
+  });
   card.querySelector('[data-act=like]').onclick=e=>{e.stopPropagation();swipeCard(cards[0],'like',card);};
   card.querySelector('[data-act=skip]').onclick=e=>{e.stopPropagation();swipeCard(cards[0],'skip',card);};
   card.querySelector('[data-act=undo]').onclick=e=>{e.stopPropagation();undo();};
@@ -398,16 +443,20 @@ async function undo(){
   else{demoMatches=demoMatches.filter(m=>m.vk_id!==u.card.vk_id);lsSet('ld_demo_matches',demoMatches);}
   poolCards.unshift(u.card);cards=poolCards.slice();renderStack();updBadge();toast('Свайп отменён ↩');
 }
-document.addEventListener('keydown',e=>{if(!$('s-feed').classList.contains('active'))return;
+document.addEventListener('keydown',e=>{
+  if($('chat').classList.contains('on'))return;
+  if(!$('s-feed').classList.contains('active'))return;
   if(e.key==='ArrowRight')swipeCard(cards[0],'like',$('stack').querySelector('.dcard.top'));
   if(e.key==='ArrowLeft')swipeCard(cards[0],'skip',$('stack').querySelector('.dcard.top'));
   if(e.key==='z')undo();});
 
 function openDrawer(c,ctx){
   if(!c)return;const p=c.profile||c;
-  let html='<div class="rava" style="width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>'
+  const phs=p.photos||[];
+  let html=avaHTML(p,'rava')
    +'<div class="nm" style="margin-top:10px">'+esc(p.name||'')+', '+esc(p.age||'')+'</div>'
    +'<div class="badges"><span class="pill act"><i></i>'+esc(activity(c))+'</span>'+(p.city?'<span class="pill">📍 '+esc(p.city)+'</span>':'')+'</div>'
+   +(phs.length?'<div class="phgrid" style="margin:10px 0">'+phs.map(u=>'<div class="phitem"><img src="'+u+'"></div>').join('')+'</div>':'')
    +'<p style="margin:10px 0;line-height:1.6">'+esc(p.bio||'')+'</p>'
    +'<div class="chips2">'+(p.interests||[]).map(t=>'<span class="ichip">'+(IEMO[t]||'✨')+' '+esc(t)+'</span>').join('')+'</div>'
    +'<div style="height:16px"></div>';
@@ -424,12 +473,64 @@ function openDrawer(c,ctx){
 function closeDrawer(){$('drawer').classList.remove('open');$('scrim').classList.remove('on');}
 $('scrim').onclick=closeDrawer;
 
+/* ===== ЧАТ ===== */
+let chatWith=null,chatTimer=null;
+function openChat(m){
+  if(m.demo)return toast('Демо-пара: чат работает только с реальными пользователями');
+  chatWith=m;
+  $('ch-name').textContent=(m.profile||{}).name||'Аноним';
+  $('ch-ava').outerHTML=avaHTML(m.profile,'rava').replace('class="rava"','class="rava" id="ch-ava"');
+  $('chat').classList.add('on');
+  loadMsgs();
+  clearInterval(chatTimer);
+  chatTimer=setInterval(loadMsgs,4000);
+  $('ch-input').focus();
+}
+function closeChat(){
+  chatWith=null;clearInterval(chatTimer);
+  $('chat').classList.remove('on');
+  loadMatches();
+}
+$('ch-back').onclick=closeChat;
+async function loadMsgs(){
+  if(!chatWith)return;
+  try{
+    const d=await api('/api/messages?with='+chatWith.vk_id);
+    const list=d.messages||[];
+    const b=$('cbody');
+    const atBottom=b.scrollHeight-b.scrollTop-b.clientHeight<80;
+    b.innerHTML=list.length?list.map(m=>'<div class="msg '+(m.from_vk_id===me.vk_id?'out':'in')+'">'+esc(m.text)+'<span class="t">'+new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'</span></div>').join('')
+      :'<div class="emptylist"><div class="big">💬</div>Напишите первое сообщение!</div>';
+    if(atBottom||list.length)b.scrollTop=b.scrollHeight;
+    await api('/api/messages/read',{method:'POST',body:JSON.stringify({with:chatWith.vk_id})});
+  }catch(e){}
+}
+async function sendMsg(){
+  const t=$('ch-input').value.trim();
+  if(!t||!chatWith)return;
+  $('ch-input').value='';
+  try{
+    await api('/api/messages',{method:'POST',body:JSON.stringify({to_vk_id:chatWith.vk_id,text:t})});
+    sMsg();loadMsgs();
+  }catch(e){toast('Не удалось отправить');}
+}
+$('ch-send').onclick=sendMsg;
+$('ch-input').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
+
+async function loadUnread(){
+  try{const d=await api('/api/unread');unreadMap={};(d.unread||[]).forEach(r=>unreadMap[r.from_vk_id]=r.n);}catch(e){}
+}
+function updBadge(){
+  const n=Object.values(unreadMap).reduce((a,b)=>a+b,0);
+  const b=$('mbadge');b.style.display=n?'flex':'none';b.textContent=n;
+}
+
 function showMatch(card){
   const p=card.profile||card;const mp=me.profile||{};
-  $('mavas').innerHTML='<div class="rava" style="'+avaStyle(mp.hue||265)+'">'+esc(mp.emoji||'🙂')+'</div><div class="rava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div>';
+  $('mavas').innerHTML=avaHTML(mp,'rava')+avaHTML(p,'rava');
   $('msub').textContent=(mp.name||'Вы')+' и '+p.name+' понравились друг другу';
-  $('m-write').style.display=card.demo?'none':'block';
-  $('m-write').onclick=()=>window.open('https://vk.com/im?sel='+card.vk_id,'_blank');
+  $('m-chat').style.display=card.demo?'none':'block';
+  $('m-chat').onclick=()=>{$('match').classList.remove('on');openChat(card);};
   $('match').classList.add('on');sMatch();confetti();
 }
 $('m-next').onclick=()=>$('match').classList.remove('on');
@@ -458,22 +559,48 @@ async function loadFeed(force){
 
 async function loadMatches(){
   try{const d=await api('/api/matches');serverMatches=d.matches||[];}catch(e){serverMatches=[];}
+  await loadUnread();
   renderMatches();updBadge();
 }
-function updBadge(){const n=serverMatches.length+demoMatches.length;const b=$('mbadge');b.style.display=n?'flex':'none';b.textContent=n;}
 function renderMatches(){
   const list=[...serverMatches,...demoMatches];
   $('mlist').innerHTML=list.length?list.map((m,i)=>{const p=m.profile||{};
-    return '<div class="row" data-i="'+i+'"><div class="rava" style="'+avaStyle(p.hue||320)+'">'+esc(p.emoji||'💫')+'</div><div><div class="nm2">'+esc(p.name||'Аноним')+', '+esc(p.age||'')+'</div><div class="sub">📍 '+esc(p.city||'')+(m.demo?' · демо':'')+'</div></div><div class="go">›</div></div>';}).join('')
-   :'<div class="emptylist"><div class="big">💌</div>Пока нет пар.<br>Лайкайте анкеты — взаимность создаёт пару.</div>';
-  $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];openDrawer({...m,demo:m.demo},'match');});
+    return '<div class="row" data-i="'+i+'">'+avaHTML(p,'rava')+'<div><div class="nm2">'+esc(p.name||'Аноним')+', '+esc(p.age||'')+'</div><div class="sub">📍 '+esc(p.city||'')+(m.demo?' · демо':'')+'</div></div>'+(unreadMap[m.vk_id]?'<span class="unread"></span>':'')+'<div class="go">💬</div></div>';}).join('')
+   :'<div class="emptylist"><div class="big">💌</div>Пока нет пар.<br>Лайкайте анкеты — взаимность открывает чат.</div>';
+  $('mlist').querySelectorAll('.row').forEach(r=>r.onclick=()=>{const m=list[+r.dataset.i];sClick();openChat(m);});
 }
 
-let pGender=null,pLooking='all',pInt=new Set(),pHue=320;
+let pGender=null,pLooking='all',pInt=new Set(),pHue=320,pPhotos=[];
+function renderPhotos(){
+  $('p-photos').innerHTML=pPhotos.map((u,i)=>'<div class="phitem"><img src="'+u+'"><button data-i="'+i+'" title="Убрать">✕</button></div>').join('')+(pPhotos.length<3?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
+  $('p-photos').querySelectorAll('.phitem button').forEach(b=>b.onclick=()=>{pPhotos.splice(+b.dataset.i,1);renderPhotos();});
+  const add=$('phadd');if(add)add.onclick=()=>$('phfile').click();
+}
+$('phfile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=1280;let w=img.width,h=img.height;
+      if(w>max||h>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const url=cv.toDataURL('image/jpeg',0.72);
+      if(url.length>900000)return toast('Фото слишком большое — попробуйте другое');
+      pPhotos.push(url);renderPhotos();toast('Фото добавлено 📸');
+    };
+    img.onerror=()=>toast('Не удалось прочитать файл');
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+  e.target.value='';
+};
 function renderProfile(){
   const p=me.profile||{};
   $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
-  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pHue=p.hue||320;
+  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pHue=p.hue||320;pPhotos=(p.photos||[]).slice(0,3);
+  renderPhotos();
   document.querySelectorAll('#p-gender .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pGender));
   document.querySelectorAll('#p-looking .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pLooking));
   $('p-int').innerHTML=INTERESTS.map(i=>'<span class="chip'+(pInt.has(i)?' on':'')+'" data-i="'+i+'">'+(IEMO[i]||'')+' '+i+'</span>').join('');
@@ -485,14 +612,14 @@ function renderProfile(){
 document.querySelectorAll('#p-gender .chip').forEach(c=>c.onclick=()=>{pGender=c.dataset.v;document.querySelectorAll('#p-gender .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
 document.querySelectorAll('#p-looking .chip').forEach(c=>c.onclick=()=>{pLooking=c.dataset.v;document.querySelectorAll('#p-looking .chip').forEach(x=>x.classList.toggle('on',x===c));sClick();});
 $('p-save').onclick=async()=>{
-  const p={name:$('p-name').value.trim(),age:+$('p-age').value,gender:pGender,looking:pLooking,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),interests:[...pInt],hue:pHue,emoji:(me.profile||{}).emoji||'🙂'};
+  const p={name:$('p-name').value.trim(),age:+$('p-age').value,gender:pGender,looking:pLooking,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),interests:[...pInt],hue:pHue,emoji:(me.profile||{}).emoji||'🙂',photos:pPhotos};
   if(!p.name||!p.age||!p.gender)return toast('Заполните имя, возраст и пол');
   const first=!me.profile;me.profile=p;
   try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile:p})});toast('Анкета сохранена 💾');if(first){show('feed');loadFeed(true);}else renderProfile();}
   catch(e){toast('Ошибка сохранения');}
 };
 let backup=null;
-$('p-del').onclick=()=>{backup=me.profile;$('mo-t').textContent='Удалить анкету?';$('mo-p').textContent='Профиль исчезнет из ленты. Пары и свайпы сохранятся. Действие можно отменить сразу после удаления.';$('modal').classList.add('on');};
+$('p-del').onclick=()=>{backup=me.profile;$('mo-t').textContent='Удалить анкету?';$('mo-p').textContent='Профиль исчезнет из ленты. Пары и переписка сохранятся. Действие можно отменить сразу после удаления.';$('modal').classList.add('on');};
 $('mo-no').onclick=()=>$('modal').classList.remove('on');
 $('mo-yes').onclick=async()=>{
   $('modal').classList.remove('on');
@@ -523,9 +650,9 @@ async function init(){
     const d=await api('/api/init',{method:'POST'});
     me.profile=d.profile||null;
     if(isVK&&window.vkBridge&&!me.profile){try{const u=await withTimeout(vkBridge.send('VKWebAppGetUserInfo'),2500);if(u&&u.first_name)$('p-name').value=u.first_name;}catch(e){}}
+    await loadUnread();updBadge();
     if(me.profile){show('feed');await loadFeed();}
     else{show('profile');}
-    updBadge();
   }catch(e){
     fail(e.message==='Failed to fetch'?'Сервер недоступен. Проверьте интернет или подождите пробуждения Render.':(e.message||'Ошибка подключения'));
   }
