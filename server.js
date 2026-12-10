@@ -13,10 +13,10 @@ const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
 const VK_APP_ID = process.env.VK_APP_ID;
 const VK_SECURE = process.env.VK_SECURE;
-const ALLOW_DEV = process.env.ALLOW_DEV === 'true';
+const ALLOW_DEV = process.env.ALLOW_DEV === 'true'; // в продакшене поставьте false
 
 server.use(cors());
-server.use(express.json());
+server.use(express.json({ limit: '1mb' }));
 server.use(express.static(path.join(__dirname, 'public')));
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
@@ -31,16 +31,18 @@ async function initDB() {
   console.log('✅ БД готова');
 }
 
-function md5(s) { return crypto.createHash('md5').update(s).digest('hex'); }
-
-function verifyVkSign(q) {
-  if (!q.vk_sign) return ALLOW_DEV;
-  if (!VK_SECURE || !VK_APP_ID) return false;
-  const keys = Object.keys(q).filter(k => k.startsWith('vk_') && k !== 'vk_sign').sort();
+// Подпись VK Mini Apps: HMAC-SHA256 (base64url) от отсортированных vk_* параметров.
+// Плюс legacy-схема md5 для старых iframe-приложений.
+function vkSignOk(q) {
+  if (!VK_SECURE) return false;
+  const keys = Object.keys(q).filter(k => k.startsWith('vk_')).sort();
+  const qs = keys.map(k => k + '=' + encodeURIComponent(q[k])).join('&');
+  const hmac = crypto.createHmac('sha256', VK_SECURE).update(qs).digest('base64url');
+  if (q.sign && hmac === q.sign) return true;
   const raw = keys.map(k => k + '=' + q[k]).join('');
-  const enc = keys.map(k => k + '=' + encodeURIComponent(q[k])).join('');
-  const ok = md5(raw + VK_SECURE) === q.vk_sign || md5(enc + VK_SECURE) === q.vk_sign;
-  return ok && String(q.vk_app_id) === String(VK_APP_ID);
+  const md5 = crypto.createHash('md5').update(raw + VK_SECURE).digest('hex');
+  if (q.vk_sign && md5 === q.vk_sign) return true;
+  return false;
 }
 
 function auth(req, res, next) {
@@ -54,10 +56,12 @@ server.get('/api/health', (req, res) => res.json({ ok: true, dev: ALLOW_DEV }));
 
 server.post('/api/auth', (req, res) => {
   const q = req.body || {};
-  if (!verifyVkSign(q)) return res.status(403).json({ error: 'Bad sign' });
-  const vk_id = Number(q.vk_user_id) || (ALLOW_DEV ? 999999 : 0);
-  if (!vk_id) return res.status(400).json({ error: 'No vk_user_id' });
-  res.json({ token: jwt.sign({ vk_id }, JWT_SECRET, { expiresIn: '30d' }), vk_id });
+  const trusted = vkSignOk(q) && String(q.vk_app_id) === String(VK_APP_ID);
+  let vk_id = 0;
+  if (trusted) vk_id = Number(q.vk_user_id) || 0;
+  else if (ALLOW_DEV) vk_id = Number(q.vk_user_id) || 999999;
+  if (!vk_id) return res.status(403).json({ error: 'Bad sign' });
+  res.json({ token: jwt.sign({ vk_id }, JWT_SECRET, { expiresIn: '30d' }), vk_id, dev: !trusted });
 });
 
 server.post('/api/init', auth, ah(async (req, res) => {
@@ -124,4 +128,9 @@ server.get('/api/stats', auth, ah(async (req, res) => {
   res.json({ likes: a.rows[0].n, received: b.rows[0].n, matches: c.rows[0].n });
 }));
 
-initDB().then(() => server.listen(PORT, () => console.log('🚀 Порт', PORT)));
+server.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+server.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
+
+initDB()
+  .then(() => server.listen(PORT, () => console.log('🚀 Порт', PORT)))
+  .catch(e => { console.error('DB init failed', e); process.exit(1); });
