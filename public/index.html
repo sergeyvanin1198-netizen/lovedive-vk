@@ -259,8 +259,41 @@ function showToast(msg){const t=document.createElement('div');t.className='toast
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
+// ===== Инициализация формы профиля СРАЗУ при загрузке =====
+function initProfileForm(){
+  // Обработчики для "Ваш пол" — работают всегда, даже без me
+  document.querySelectorAll('#p-gender .chip-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('#p-gender .chip-btn').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+    };
+  });
+  // Обработчики для "Кого ищем"
+  document.querySelectorAll('#p-looking .chip-btn').forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll('#p-looking .chip-btn').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+    };
+  });
+  // Рендер интересов СРАЗУ
+  renderInterests([]);
+  // Рендер пустой сетки фото
+  pPhotos=[];
+  renderPhotos();
+}
+
+function renderInterests(selected){
+  const sel=new Set(selected||[]);
+  $('p-interests').innerHTML=INTERESTS.map(int=>`<button class="chip-btn${sel.has(int)?' on':''}" data-int="${int}">${IEMO[int]||'✨'} ${int}</button>`).join('');
+  $('p-interests').querySelectorAll('.chip-btn').forEach(b=>{
+    b.onclick=()=>b.classList.toggle('on');
+  });
+}
+
 async function init(){
   $('s-load').classList.add('active');
+  // Инициализируем форму сразу, чтобы кнопки работали
+  initProfileForm();
   try{
     if(isVK&&window.vkBridge&&!window.__bridgeFailed){try{await Promise.race([vkBridge.send('VKWebAppInit'),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),2500))]);}catch(e){}}
     const q={};params.forEach((v,k)=>q[k]=v);
@@ -398,7 +431,6 @@ async function handleAction(action,card,el){
           if(r.isMatch)showMatch(card);
         }catch(e){}
       }else if(action==='like'){
-        // Рандомная взаимность с демо: 50% шанс
         if(Math.random()<0.5){
           demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});
           try{localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));}catch(e){}
@@ -435,7 +467,6 @@ function showMatch(card){
   setTimeout(()=>modal.remove(),6000);
 }
 
-// ===== ЧАТ =====
 function openChat(m){
   chatWith=m;
   const p=m.profile||m;
@@ -523,27 +554,69 @@ $('phfile').onchange=e=>{
 };
 
 function renderProfile(){
-  if(!me)return;
-  const p=me;
+  // Рендерим форму всегда, даже если me=null
+  const p=me||{};
   $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
   pPhotos=(p.photos||[]).slice(0,6);
   renderPhotos();
-  document.querySelectorAll('#p-gender .chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===p.gender));
-  document.querySelectorAll('#p-looking .chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===(p.looking||'all')));
-  $('p-interests').innerHTML=INTERESTS.map(int=>`<button class="chip-btn${(p.interests||[]).includes(int)?' on':''}" data-int="${int}">${IEMO[int]||'✨'} ${int}</button>`).join('');
-  $('p-interests').querySelectorAll('.chip-btn').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
-  api('/api/stats').then(s=>{$('st-likes').textContent=s.likes||0;$('st-recv').textContent=s.received||0;$('st-match').textContent=(s.matches||0)+demoMatches.length;}).catch(()=>{});
+  
+  // Обновляем выделение пола
+  const gender=p.gender||null;
+  document.querySelectorAll('#p-gender .chip-btn').forEach(b=>{
+    b.classList.toggle('on',b.dataset.v===gender);
+  });
+  // Обновляем выделение "кого ищем"
+  const looking=p.looking||'all';
+  document.querySelectorAll('#p-looking .chip-btn').forEach(b=>{
+    b.classList.toggle('on',b.dataset.v===looking);
+  });
+  // Обновляем интересы
+  renderInterests(p.interests||[]);
+  
+  // Загружаем статистику если есть токен
+  if(token){
+    api('/api/stats').then(s=>{
+      $('st-likes').textContent=s.likes||0;
+      $('st-recv').textContent=s.received||0;
+      $('st-match').textContent=(s.matches||0)+demoMatches.length;
+    }).catch(()=>{});
+  }
 }
 
 $('saveBtn').onclick=async()=>{
-  const profile={name:$('p-name').value.trim(),age:+$('p-age').value,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),gender:document.querySelector('#p-gender .chip-btn.on')?.dataset.v,looking:document.querySelector('#p-looking .chip-btn.on')?.dataset.v||'all',interests:Array.from(document.querySelectorAll('#p-interests .chip-btn.on')).map(b=>b.dataset.int),photos:pPhotos};
+  const genderBtn=document.querySelector('#p-gender .chip-btn.on');
+  const lookingBtn=document.querySelector('#p-looking .chip-btn.on');
+  const profile={
+    name:$('p-name').value.trim(),
+    age:+$('p-age').value,
+    city:$('p-city').value.trim(),
+    bio:$('p-bio').value.trim(),
+    gender:genderBtn?genderBtn.dataset.v:null,
+    looking:lookingBtn?lookingBtn.dataset.v:'all',
+    interests:Array.from(document.querySelectorAll('#p-interests .chip-btn.on')).map(b=>b.dataset.int),
+    photos:pPhotos
+  };
   if(!profile.name||!profile.age||!profile.gender)return showToast('Заполните имя, возраст и пол');
-  try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});me=profile;showToast('Анкета сохранена ✓');switchScreen('feed');loadFeed();}catch(e){showToast('Ошибка сохранения: '+(e.message||'').slice(0,60));}
+  try{
+    await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});
+    me=profile;
+    showToast('Анкета сохранена ✓');
+    switchScreen('feed');
+    loadFeed();
+  }catch(e){showToast('Ошибка сохранения: '+(e.message||'').slice(0,60));}
 };
 
 $('deleteBtn').onclick=()=>$('deleteModal').classList.add('on');
 $('cancelDelete').onclick=()=>$('deleteModal').classList.remove('on');
-$('confirmDelete').onclick=async()=>{try{await api('/api/me',{method:'DELETE'});me=null;$('deleteModal').classList.remove('on');switchScreen('profile');showToast('Анкета удалена');}catch(e){showToast('Ошибка удаления');}};
+$('confirmDelete').onclick=async()=>{
+  try{
+    await api('/api/me',{method:'DELETE'});
+    me=null;
+    $('deleteModal').classList.remove('on');
+    switchScreen('profile');
+    showToast('Анкета удалена');
+  }catch(e){showToast('Ошибка удаления');}
+};
 
 $('retrybtn').onclick=init;
 
