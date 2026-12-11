@@ -6,27 +6,15 @@
 <title>💘 LoveDive — знакомства</title>
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" onerror="window.__bridgeFailed=1"></script>
 <style>
-:root{
-  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#252525;
-  --text:#fff;--text2:#a0a0a0;--text3:#666;
-  --line:rgba(255,255,255,.1);
-  --red:#e74c3c;--purple:#9b59b6;--blue:#3498db;
-}
-body.dark{
-  --bg:#1a1520;--surface:#2a2336;--surface2:#332b42;
-  --text:#f0ebe5;--text2:#b5afa8;--text3:#7a7570;
-  --line:rgba(168,164,184,.15);
-}
+:root{--bg:#0f0f0f;--surface:#1a1a1a;--surface2:#252525;--text:#fff;--text2:#a0a0a0;--text3:#666;--line:rgba(255,255,255,.1);--red:#e74c3c;--purple:#9b59b6;--blue:#3498db;}
+body.dark{--bg:#1a1520;--surface:#2a2336;--surface2:#332b42;--text:#f0ebe5;--text2:#b5afa8;--text3:#7a7570;--line:rgba(168,164,184,.15);}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
-  font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);
-  background:var(--bg);transition:background .3s,color .3s}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:var(--bg);transition:background .3s,color .3s}
 .top{flex:0 0 56px;display:flex;align-items:center;padding:0 16px;background:rgba(0,0,0,.9);border-bottom:1px solid var(--line);z-index:10}
 body.dark .top{background:rgba(42,35,54,.95)}
 .logo{font-size:20px;font-weight:700;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent}
 .top .sp{flex:1}
-.icobtn{width:40px;height:40px;border-radius:50%;border:none;background:var(--surface2);color:var(--text);font-size:18px;cursor:pointer}
 main{flex:1;min-height:0;position:relative;overflow:hidden}
 .screen{position:absolute;inset:0;display:none;overflow-y:auto}
 .screen.active{display:block}
@@ -65,17 +53,8 @@ body.dark .card{background:var(--surface)}
   .info-overlay .name-row h2{font-size:32px}
   .info-section{margin-top:24px}
   .info-section h3{font-size:18px;font-weight:600;margin-bottom:12px}
-  .seek-box{display:flex;align-items:center;gap:12px;padding:16px;background:var(--surface);border-radius:12px;margin-bottom:16px}
-  .seek-box .heart{font-size:28px}
-  .seek-box .label{font-size:13px;color:var(--text2)}
-  .seek-box .value{font-size:16px;font-weight:600}
-  .personal-item{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;background:var(--surface);border-radius:20px;font-size:14px;margin-right:8px;margin-bottom:8px}
   .actions{position:relative;bottom:auto;padding:20px 24px;background:var(--surface);border-top:1px solid var(--line)}
   .act-btn{max-width:100px;height:50px}
-  .share-row{margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
-  .share-btn{display:flex;align-items:center;gap:10px;padding:12px 0;color:var(--text2);font-size:15px;cursor:pointer;background:none;border:none;width:100%;text-align:left}
-  .share-btn:hover{color:var(--text)}
-  .share-btn.danger{color:#e74c3c}
 }
 #s-matches{padding:20px;background:var(--bg)}
 .match-list{max-width:600px;margin:0 auto}
@@ -134,7 +113,6 @@ body.dark .nav{background:rgba(42,35,54,.95)}
 <header class="top">
   <div class="logo">💘 LoveDive</div>
   <div class="sp"></div>
-  <button class="icobtn" id="refreshBtn">⟳</button>
 </header>
 
 <main>
@@ -277,9 +255,6 @@ function renderCard(card){
   const age=p.age||'';
   const city=p.city||'';
   const interests=p.interests||[];
-  const looking=p.looking||'all';
-  const lookingText=LTEXT[looking]||'Всех';
-  const zodiac=p.zodiac||'';
   const lastActive=card.last_active;
   let actText='Недавно';
   if(card.demo)actText='Была сегодня';
@@ -288,12 +263,12 @@ function renderCard(card){
   let html=`<div class="photo-wrap"><img src="${photo}" alt="${name}"><div class="gradient"></div><div class="badges"><span class="badge-pill"><span class="dot"></span>${actText}</span>${city?`<span class="badge-pill">📍 ${city}</span>`:''}</div>`;
   
   if(isMobile){
-    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2>${zodiac?'<span>👑</span>':''}</div><div class="interests-label">✨ Интересы</div><div class="interests-chips">${interests.slice(0,3).map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div>`;
+    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="interests-label">✨ Интересы</div><div class="interests-chips">${interests.slice(0,3).map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div>`;
   }
   html+=`</div>`;
   
   if(!isMobile){
-    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2>${zodiac?'<span>👑</span>':''}</div><div class="seek-box"><span class="heart">💘</span><div><div class="label">Я ищу</div><div class="value">${lookingText}</div></div></div>${zodiac?`<div class="info-section"><h3>Личное</h3><span class="personal-item">♈ ${zodiac}</span></div>`:''}<div class="info-section"><h3>Интересы</h3><div class="interests-chips">${interests.map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div><div class="share-row"><button class="share-btn" onclick="window.open('https://vk.com/im?sel=${card.vk_id}','_blank')">↗ Написать в VK</button></div></div>`;
+    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="info-section"><h3>Интересы</h3><div class="interests-chips">${interests.map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div></div>`;
   }
   
   html+=`<div class="actions"><button class="act-btn red" data-action="skip">✕</button><button class="act-btn purple" data-action="undo">↩</button><button class="act-btn blue" data-action="like">♡</button></div>`;
@@ -362,7 +337,6 @@ $('deleteBtn').onclick=()=>$('deleteModal').classList.add('on');
 $('cancelDelete').onclick=()=>$('deleteModal').classList.remove('on');
 $('confirmDelete').onclick=async()=>{try{await api('/api/me',{method:'DELETE'});me=null;$('deleteModal').classList.remove('on');switchScreen('profile');showToast('Анкета удалена');}catch(e){showToast('Ошибка удаления');}};
 
-$('refreshBtn').onclick=()=>{if($('s-feed').classList.contains('active'))loadFeed();if($('s-matches').classList.contains('active'))loadMatches();};
 $('retrybtn').onclick=init;
 
 setTimeout(()=>{if($('s-load').classList.contains('active')){$('errmsg').textContent='Сервер не отвечает. Возможно, Render просыпается.';$('s-err').classList.add('active');$('s-load').classList.remove('active');}},15000);
