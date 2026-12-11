@@ -31,8 +31,6 @@ body.dark .card{background:var(--surface)}
 .story-bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:5px;z-index:7}
 .story-bar{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
 .story-fill{height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}
-.tap-hint{position:absolute;top:0;bottom:0;width:50%;z-index:6}
-.tap-hint.left{left:0}.tap-hint.right{right:0}
 .photo-wrap .badges{position:absolute;top:34px;left:16px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
 .badge-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);font-size:13px;color:#fff}
 .badge-pill .dot{width:8px;height:8px;border-radius:50%;background:#4caf50}
@@ -84,6 +82,12 @@ body.dark .card{background:var(--surface)}
 .chip-btn.on{background:linear-gradient(90deg,#ff6b9d,#c44569);border-color:transparent}
 .btn-primary{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:20px}
 .btn-danger{width:100%;padding:14px;border:1px solid var(--red);border-radius:12px;background:transparent;color:var(--red);font-size:16px;cursor:pointer;margin-top:10px}
+.phgrid{display:flex;gap:8px;flex-wrap:wrap}
+.phitem{position:relative;width:90px;height:90px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.phitem img{width:100%;height:100%;object-fit:cover}
+.phitem button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:12px}
+.phadd{width:90px;height:90px;border-radius:12px;border:2px dashed var(--line);background:var(--surface);color:var(--text2);font-size:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.phadd:hover{border-color:var(--text);color:var(--text)}
 .nav{flex:0 0 60px;display:flex;justify-content:space-around;background:rgba(0,0,0,.95);border-top:1px solid var(--line);z-index:10}
 body.dark .nav{background:rgba(42,35,54,.95)}
 .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text3);font-size:11px;cursor:pointer;border:none;background:none}
@@ -131,6 +135,11 @@ body.dark .nav{background:rgba(42,35,54,.95)}
         <div class="stat"><b id="st-recv">0</b><span>вас лайкнули</span></div>
         <div class="stat"><b id="st-match">0</b><span>пар</span></div>
       </div>
+      <div class="form-group">
+        <label>Фото (до 6)</label>
+        <div class="phgrid" id="p-photos"></div>
+        <input type="file" id="phfile" accept="image/*" style="display:none">
+      </div>
       <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
       <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
       <div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
@@ -170,14 +179,16 @@ const LTEXT={serious:'Серьёзные отношения',all:'Всех',frie
 const params=new URLSearchParams(location.search);
 try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));}catch(e){}
 const isVK=params.has('vk_app_id');
-let token=null,me=null,cards=[],unreadMap={},photoIdx=0;
+let token=null,me=null,cards=[],unreadMap={},photoIdx=0,pPhotos=[];
 
+// Качественные фото 800x1000 с picsum (стабильные по seed)
 const DEMO=[
-  {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://randomuser.me/api/portraits/women/65.jpg','https://randomuser.me/api/portraits/women/44.jpg','https://randomuser.me/api/portraits/women/68.jpg'],looking:'serious',gender:'female',mutual:true},
-  {vk_id:-2,name:'Марк',age:27,city:'Санкт-Петербург',bio:'Гитарист и повар',interests:['Музыка','Кино','Рестораны'],photos:['https://randomuser.me/api/portraits/men/32.jpg','https://randomuser.me/api/portraits/men/45.jpg'],looking:'all',gender:'male',mutual:false},
-  {vk_id:-3,name:'Соня',age:22,city:'Казань',bio:'Архитектор',interests:['Фото','Книги','Путешествия'],photos:['https://randomuser.me/api/portraits/women/43.jpg','https://randomuser.me/api/portraits/women/56.jpg','https://randomuser.me/api/portraits/women/33.jpg'],looking:'all',gender:'female',mutual:false},
-  {vk_id:-4,name:'Тимур',age:29,city:'Москва',bio:'Бег и фантастика',interests:['Спорт','Книги','Кофе'],photos:['https://randomuser.me/api/portraits/men/75.jpg','https://randomuser.me/api/portraits/men/22.jpg'],looking:'all',gender:'male',mutual:true},
-  {vk_id:-5,name:'Ева',age:26,city:'Екатеринбург',bio:'Танцы и плёнка',interests:['Флористика','Путешествия','Прогулки'],photos:['https://randomuser.me/api/portraits/women/90.jpg','https://randomuser.me/api/portraits/women/12.jpg'],looking:'serious',gender:'female',mutual:false}
+  {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://picsum.photos/seed/anastasia1/800/1000','https://picsum.photos/seed/anastasia2/800/1000','https://picsum.photos/seed/anastasia3/800/1000'],looking:'serious',gender:'female',mutual:true},
+  {vk_id:-2,name:'Марк',age:27,city:'Санкт-Петербург',bio:'Гитарист и повар',interests:['Музыка','Кино','Рестораны'],photos:['https://picsum.photos/seed/mark1/800/1000','https://picsum.photos/seed/mark2/800/1000','https://picsum.photos/seed/mark3/800/1000'],looking:'all',gender:'male',mutual:false},
+  {vk_id:-3,name:'Соня',age:22,city:'Казань',bio:'Архитектор, рисую города будущего',interests:['Фото','Книги','Путешествия'],photos:['https://picsum.photos/seed/sonya1/800/1000','https://picsum.photos/seed/sonya2/800/1000','https://picsum.photos/seed/sonya3/800/1000'],looking:'all',gender:'female',mutual:false},
+  {vk_id:-4,name:'Тимур',age:29,city:'Москва',bio:'Бег по утрам, фантастика по вечерам',interests:['Спорт','Книги','Кофе'],photos:['https://picsum.photos/seed/timur1/800/1000','https://picsum.photos/seed/timur2/800/1000'],looking:'all',gender:'male',mutual:true},
+  {vk_id:-5,name:'Ева',age:26,city:'Екатеринбург',bio:'Танцую contemporary, снимаю на плёнку',interests:['Флористика','Путешествия','Прогулки'],photos:['https://picsum.photos/seed/eva1/800/1000','https://picsum.photos/seed/eva2/800/1000','https://picsum.photos/seed/eva3/800/1000'],looking:'serious',gender:'female',mutual:false},
+  {vk_id:-6,name:'Даня',age:25,city:'Новосибирск',bio:'Разработчик днём, диджей ночью',interests:['Музыка','Кино','Кофе'],photos:['https://picsum.photos/seed/danya1/800/1000','https://picsum.photos/seed/danya2/800/1000'],looking:'all',gender:'male',mutual:false}
 ];
 
 function applyTheme(scheme){
@@ -268,7 +279,7 @@ function renderCard(card){
   const p=card.profile||card;
   const isMobile=window.innerWidth<900;
   const phs=p.photos||[];
-  const photo=phs[0]||'https://via.placeholder.com/600x800/222/888?text=LoveDive';
+  const photo=phs[0]||'https://via.placeholder.com/800x1000/222/888?text=LoveDive';
   const name=p.name||'Аноним';
   const age=p.age||'';
   const city=p.city||'';
@@ -366,10 +377,41 @@ async function loadMatches(){
 
 async function loadUnread(){try{const d=await api('/api/unread');unreadMap={};(d.unread||[]).forEach(r=>unreadMap[r.from_vk_id]=r.n);}catch(e){}}
 
+// ===== ЗАГРУЗКА ФОТО В ПРОФИЛЕ =====
+function renderPhotos(){
+  $('p-photos').innerHTML=pPhotos.map((u,i)=>`<div class="phitem"><img src="${u}"><button data-i="${i}" title="Убрать">✕</button></div>`).join('')+(pPhotos.length<6?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
+  $('p-photos').querySelectorAll('.phitem button').forEach(b=>b.onclick=()=>{pPhotos.splice(+b.dataset.i,1);renderPhotos();});
+  const add=$('phadd');if(add)add.onclick=()=>$('phfile').click();
+}
+
+$('phfile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('image/'))return showToast('Выберите изображение');
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=1280;let w=img.width,h=img.height;
+      if(w>max||h>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      const url=cv.toDataURL('image/jpeg',0.82);
+      if(url.length>1500000)return showToast('Фото слишком большое (макс ~1.5 МБ)');
+      pPhotos.push(url);renderPhotos();showToast('Фото добавлено 📸');
+    };
+    img.onerror=()=>showToast('Не удалось прочитать файл');
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+  e.target.value='';
+};
+
 function renderProfile(){
   if(!me)return;
   const p=me;
   $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
+  pPhotos=(p.photos||[]).slice(0,6);
+  renderPhotos();
   document.querySelectorAll('#p-gender .chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===p.gender));
   document.querySelectorAll('#p-looking .chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===(p.looking||'all')));
   $('p-interests').innerHTML=INTERESTS.map(int=>`<button class="chip-btn${(p.interests||[]).includes(int)?' on':''}" data-int="${int}">${IEMO[int]||'✨'} ${int}</button>`).join('');
@@ -378,9 +420,9 @@ function renderProfile(){
 }
 
 $('saveBtn').onclick=async()=>{
-  const profile={name:$('p-name').value.trim(),age:+$('p-age').value,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),gender:document.querySelector('#p-gender .chip-btn.on')?.dataset.v,looking:document.querySelector('#p-looking .chip-btn.on')?.dataset.v||'all',interests:Array.from(document.querySelectorAll('#p-interests .chip-btn.on')).map(b=>b.dataset.int)};
+  const profile={name:$('p-name').value.trim(),age:+$('p-age').value,city:$('p-city').value.trim(),bio:$('p-bio').value.trim(),gender:document.querySelector('#p-gender .chip-btn.on')?.dataset.v,looking:document.querySelector('#p-looking .chip-btn.on')?.dataset.v||'all',interests:Array.from(document.querySelectorAll('#p-interests .chip-btn.on')).map(b=>b.dataset.int),photos:pPhotos};
   if(!profile.name||!profile.age||!profile.gender)return showToast('Заполните имя, возраст и пол');
-  try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});me=profile;showToast('Анкета сохранена ✓');switchScreen('feed');loadFeed();}catch(e){showToast('Ошибка сохранения');}
+  try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});me=profile;showToast('Анкета сохранена ✓');switchScreen('feed');loadFeed();}catch(e){showToast('Ошибка сохранения: '+(e.message||'').slice(0,60));}
 };
 
 $('deleteBtn').onclick=()=>$('deleteModal').classList.add('on');
