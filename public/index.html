@@ -104,6 +104,8 @@ body.dark .nav{background:rgba(42,35,54,.95)}
 .modal-actions .confirm{background:var(--red);color:#fff}
 .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 20px;z-index:200;animation:slideUp .3s}
 @keyframes slideUp{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
 .loadwrap{text-align:center;padding:70px 20px}
 .hearts{font-size:34px;animation:beat 1s ease infinite}
 @keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.22)}}
@@ -211,6 +213,8 @@ try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.se
 const isVK=params.has('vk_app_id');
 let token=null,me=null,cards=[],unreadMap={},photoIdx=0,pPhotos=[];
 let chatWith=null,chatTimer=null;
+let demoMatches=[];
+try{demoMatches=JSON.parse(localStorage.getItem('ld_demo_matches')||'[]');}catch(e){}
 
 const DEMO=[
   {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://picsum.photos/seed/anastasia1/800/1000','https://picsum.photos/seed/anastasia2/800/1000','https://picsum.photos/seed/anastasia3/800/1000'],looking:'serious',gender:'female',mutual:true},
@@ -252,6 +256,8 @@ async function api(path,opts={}){
 }
 
 function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 async function init(){
   $('s-load').classList.add('active');
@@ -391,6 +397,13 @@ async function handleAction(action,card,el){
           const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:card.vk_id,type:action})});
           if(r.isMatch)showMatch(card);
         }catch(e){}
+      }else if(action==='like'){
+        // Рандомная взаимность с демо: 50% шанс
+        if(Math.random()<0.5){
+          demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});
+          try{localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));}catch(e){}
+          showMatch(card);
+        }
       }
       renderStack();
     },el?260:0);
@@ -402,9 +415,24 @@ function showMatch(card){
   const mp=me||{};
   const avaP=(p.photos&&p.photos[0])||'';
   const avaM=(mp.photos&&mp.photos[0])||'';
-  if(confirm(`💘 Взаимная симпатия с ${p.name}!\n\nОткрыть чат?`)){
-    openChat(card);
-  }
+  
+  const modal=document.createElement('div');
+  modal.style.cssText='position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);animation:fadeIn .3s';
+  modal.innerHTML=`
+    <div style="background:var(--surface);border-radius:24px;padding:32px 24px;max-width:340px;width:90%;text-align:center;animation:pop .4s">
+      <div style="display:flex;justify-content:center;gap:12px;margin-bottom:20px">
+        <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #ff6b9d;background:var(--surface2)">${avaM?`<img src="${avaM}" style="width:100%;height:100%;object-fit:cover">`:''}</div>
+        <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #ff6b9d;background:var(--surface2)">${avaP?`<img src="${avaP}" style="width:100%;height:100%;object-fit:cover">`:''}</div>
+      </div>
+      <div style="font-size:28px;font-weight:700;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px">Взаимная симпатия!</div>
+      <div style="color:var(--text2);font-size:15px;margin-bottom:24px">${mp.name||'Вы'} и ${p.name} понравились друг другу</div>
+      ${card.demo?'<div style="color:var(--text3);font-size:12px;margin-bottom:16px">✨ Демо-анкета</div>':''}
+      <button id="match-close" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:16px;font-weight:600;cursor:pointer">Продолжить листать</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.querySelector('#match-close').onclick=()=>modal.remove();
+  setTimeout(()=>modal.remove(),6000);
 }
 
 // ===== ЧАТ =====
@@ -440,7 +468,6 @@ async function loadMsgs(){
     await api('/api/messages/read',{method:'POST',body:JSON.stringify({with:chatWith.vk_id})});
   }catch(e){}
 }
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 async function sendMsg(){
   const t=$('ch-input').value.trim();
@@ -457,9 +484,11 @@ $('ch-input').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
 async function loadMatches(){
   try{
     const d=await api('/api/matches');
+    const realMatches=d.matches||[];
+    const allMatches=[...realMatches,...demoMatches];
     const list=$('matchList');
-    list.innerHTML=d.matches.length?d.matches.map(m=>{const p=m.profile||{};const ph=(p.photos&&p.photos[0])||'';return `<div class="match-item"><div class="match-ava">${ph?`<img src="${ph}">`:''}</div><div class="match-info"><div class="name">${p.name||'Аноним'}, ${p.age||''}</div><div class="city">📍 ${p.city||''}</div></div>${unreadMap[m.vk_id]?'<div class="unread-dot"></div>':''}</div>`;}).join(''):'<div class="emptylist"><div class="big">💌</div>Пока нет пар</div>';
-    list.querySelectorAll('.match-item').forEach((el,i)=>{el.onclick=()=>openChat(d.matches[i]);});
+    list.innerHTML=allMatches.length?allMatches.map((m,i)=>{const p=m.profile||{};const ph=(p.photos&&p.photos[0])||'';return `<div class="match-item" data-i="${i}"><div class="match-ava">${ph?`<img src="${ph}">`:''}</div><div class="match-info"><div class="name">${p.name||'Аноним'}${p.age?', '+p.age:''}</div><div class="city">📍 ${p.city||''}${m.demo?' · демо':''}</div></div>${unreadMap[m.vk_id]?'<div class="unread-dot"></div>':''}</div>`;}).join(''):'<div class="emptylist"><div class="big">💌</div>Пока нет пар</div>';
+    list.querySelectorAll('.match-item').forEach((el,i)=>{el.onclick=()=>openChat(allMatches[i]);});
   }catch(e){$('matchList').innerHTML='<div class="emptylist">Ошибка загрузки</div>';}
 }
 
@@ -503,7 +532,7 @@ function renderProfile(){
   document.querySelectorAll('#p-looking .chip-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===(p.looking||'all')));
   $('p-interests').innerHTML=INTERESTS.map(int=>`<button class="chip-btn${(p.interests||[]).includes(int)?' on':''}" data-int="${int}">${IEMO[int]||'✨'} ${int}</button>`).join('');
   $('p-interests').querySelectorAll('.chip-btn').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
-  api('/api/stats').then(s=>{$('st-likes').textContent=s.likes||0;$('st-recv').textContent=s.received||0;$('st-match').textContent=s.matches||0;}).catch(()=>{});
+  api('/api/stats').then(s=>{$('st-likes').textContent=s.likes||0;$('st-recv').textContent=s.received||0;$('st-match').textContent=(s.matches||0)+demoMatches.length;}).catch(()=>{});
 }
 
 $('saveBtn').onclick=async()=>{
