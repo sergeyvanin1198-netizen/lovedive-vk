@@ -99,6 +99,26 @@ function getCityCoords(city) {
 
 server.get('/api/health', (req, res) => res.json({ ok: true, dev: ALLOW_DEV }));
 
+// Создание тестовых анкет
+server.post('/api/seed', async (req, res) => {
+  const testUsers = [
+    { vk_id: 100001, profile: { name: 'Анна', age: 25, gender: 'female', city: 'Москва', bio: 'Люблю кофе и книги', interests: ['Кофе', 'Книги'], photos: ['https://picsum.photos/seed/anna1/800/1000', 'https://picsum.photos/seed/anna2/800/1000'], looking: 'all' } },
+    { vk_id: 100002, profile: { name: 'Дмитрий', age: 28, gender: 'male', city: 'Санкт-Петербург', bio: 'Фотограф и путешественник', interests: ['Фото', 'Путешествия'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], looking: 'all' } },
+    { vk_id: 100003, profile: { name: 'Елена', age: 24, gender: 'female', city: 'Казань', bio: 'Танцую сальсу', interests: ['Танцы', 'Музыка'], photos: ['https://picsum.photos/seed/elena1/800/1000', 'https://picsum.photos/seed/elena2/800/1000'], looking: 'serious' } },
+    { vk_id: 100004, profile: { name: 'Александр', age: 30, gender: 'male', city: 'Екатеринбург', bio: 'Программист, люблю горы', interests: ['Спорт', 'Путешествия'], photos: ['https://picsum.photos/seed/alex1/800/1000'], looking: 'all' } },
+    { vk_id: 100005, profile: { name: 'Мария', age: 26, gender: 'female', city: 'Сочи', bio: 'Йога и медитации', interests: ['Йога', 'Кофе'], photos: ['https://picsum.photos/seed/maria1/800/1000', 'https://picsum.photos/seed/maria2/800/1000'], looking: 'serious' } }
+  ];
+  
+  for (const user of testUsers) {
+    await pool.query(
+      'INSERT INTO users (vk_id, profile, last_active) VALUES ($1, $2, now()) ON CONFLICT (vk_id) DO UPDATE SET profile=$2, last_active=now()',
+      [user.vk_id, JSON.stringify(user.profile)]
+    );
+  }
+  
+  res.json({ success: true, count: testUsers.length });
+});
+
 server.post('/api/auth', (req, res) => {
   const q = req.body || {};
   const trusted = vkSignOk(q) && String(q.vk_app_id) === String(VK_APP_ID);
