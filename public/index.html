@@ -71,7 +71,7 @@ textarea{min-height:76px;resize:vertical}
 .dcard.back2{transform:scale(.92) translateY(28px);opacity:.35}
 .dcard.top{animation:pop .3s ease}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
-.photo{position:relative;width:100%;height:60%;min-height:320px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;overflow:hidden;background:#000;flex-shrink:0}
+.photo{position:relative;width:100%;height:72%;min-height:400px;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab;overflow:hidden;background:#000;flex-shrink:0}
 .photo.sil{background:linear-gradient(165deg,var(--bg2),var(--surface2))}
 .photo .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pemoji{width:120px;height:120px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:60px;background:var(--surface2);box-shadow:0 14px 40px var(--shadow)}
@@ -221,7 +221,7 @@ body.dark .modal{background:rgba(0,0,0,.5)}
     </div>
     <div class="panel">
       <div class="fgrid">
-        <div class="full"><label class="lb">Фото (до 3)</label><div class="phgrid" id="p-photos"></div></div>
+        <div class="full"><label class="lb">Фото (до 6)</label><div class="phgrid" id="p-photos"></div></div>
         <div class="full"><label class="lb">Имя</label><input id="p-name" placeholder="Как вас зовут?"></div>
         <div><label class="lb">Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
         <div><label class="lb">Город</label><input id="p-city" placeholder="Москва"></div>
@@ -287,21 +287,21 @@ const GTEXT={female:'Девушка',male:'Парень'};
 const LTEXT={female:'Девушек',male:'Парней',all:'Всех'};
 const DEMO=[
  {vk_id:-1,name:'Алина',age:24,gender:'female',city:'Москва',bio:'Люблю утренний кофе и долгие прогулки по набережной. Ищу того, с кем можно молчать уютно.',interests:['Кофе','Йога','Кино'],hue:320,emoji:'🌸',mutual:true,created_at:'2026-12-10',
-  photos:['https://picsum.photos/seed/alina1/600/800','https://picsum.photos/seed/alina2/600/800']},
+  photos:['https://picsum.photos/seed/alina1/600/800','https://picsum.photos/seed/alina2/600/800','https://picsum.photos/seed/alina3/600/800','https://picsum.photos/seed/alina4/600/800','https://picsum.photos/seed/alina5/600/800','https://picsum.photos/seed/alina6/600/800']},
  {vk_id:-2,name:'Марк',age:27,gender:'male',city:'Санкт-Петербург',bio:'Гитарист и немного повар. Готовлю пасту лучше, чем играю соло, но работаю над обоими.',interests:['Музыка','Кино'],hue:205,emoji:'🎸',mutual:false,created_at:'2026-12-09',
-  photos:['https://picsum.photos/seed/mark1/600/800','https://picsum.photos/seed/mark2/600/800']},
+  photos:['https://picsum.photos/seed/mark1/600/800','https://picsum.photos/seed/mark2/600/800','https://picsum.photos/seed/mark3/600/800','https://picsum.photos/seed/mark4/600/800','https://picsum.photos/seed/mark5/600/800','https://picsum.photos/seed/mark6/600/800']},
  {vk_id:-3,name:'Соня',age:22,gender:'female',city:'Казань',bio:'Студентка-архитектор. Рисую города будущего и люблю дождь за окном студии.',interests:['Фото','Книги'],hue:265,emoji:'🎨',mutual:false,created_at:'2026-12-11',
-  photos:['https://picsum.photos/seed/sonya1/600/800','https://picsum.photos/seed/sonya2/600/800']},
+  photos:['https://picsum.photos/seed/sonya1/600/800','https://picsum.photos/seed/sonya2/600/800','https://picsum.photos/seed/sonya3/600/800','https://picsum.photos/seed/sonya4/600/800','https://picsum.photos/seed/sonya5/600/800','https://picsum.photos/seed/sonya6/600/800']},
  {vk_id:-4,name:'Тимур',age:29,gender:'male',city:'Москва',bio:'Бегаю по утрам, читаю фантастику по вечерам. Верю, что лучшие разговоры случаются на кухне.',interests:['Спорт','Книги'],hue:150,emoji:'🏃',mutual:true,created_at:'2026-12-08',
-  photos:['https://picsum.photos/seed/timur1/600/800','https://picsum.photos/seed/timur2/600/800']},
+  photos:['https://picsum.photos/seed/timur1/600/800','https://picsum.photos/seed/timur2/600/800','https://picsum.photos/seed/timur3/600/800','https://picsum.photos/seed/timur4/600/800','https://picsum.photos/seed/timur5/600/800','https://picsum.photos/seed/timur6/600/800']},
  {vk_id:-5,name:'Ева',age:26,gender:'female',city:'Екатеринбург',bio:'Танцую contemporary и снимаю плёнку. Ищу соучастника для спонтанных поездок.',interests:['Танцы','Путешествия','Фото'],hue:35,emoji:'💃',mutual:false,created_at:'2026-12-07',
-  photos:['https://picsum.photos/seed/eva1/600/800','https://picsum.photos/seed/eva2/600/800']},
+  photos:['https://picsum.photos/seed/eva1/600/800','https://picsum.photos/seed/eva2/600/800','https://picsum.photos/seed/eva3/600/800','https://picsum.photos/seed/eva4/600/800','https://picsum.photos/seed/eva5/600/800','https://picsum.photos/seed/eva6/600/800']},
  {vk_id:-6,name:'Даня',age:25,gender:'male',city:'Новосибирск',bio:'Разработчик днём, диджей ночью. Соберу плейлист под любое настроение.',interests:['Музыка','Игры'],hue:0,emoji:'🎧',mutual:false,created_at:'2026-12-06',
-  photos:['https://picsum.photos/seed/danya1/600/800','https://picsum.photos/seed/danya2/600/800']},
+  photos:['https://picsum.photos/seed/danya1/600/800','https://picsum.photos/seed/danya2/600/800','https://picsum.photos/seed/danya3/600/800','https://picsum.photos/seed/danya4/600/800','https://picsum.photos/seed/danya5/600/800','https://picsum.photos/seed/danya6/600/800']},
  {vk_id:-7,name:'Лера',age:23,gender:'female',city:'Москва',bio:'Пеку хлеб и веду блог о растениях. Моя монстера уже здоровается с гостями.',interests:['Кофе','Книги'],hue:150,emoji:'🌿',mutual:false,created_at:'2026-12-05',
-  photos:['https://picsum.photos/seed/lera1/600/800','https://picsum.photos/seed/lera2/600/800']},
+  photos:['https://picsum.photos/seed/lera1/600/800','https://picsum.photos/seed/lera2/600/800','https://picsum.photos/seed/lera3/600/800','https://picsum.photos/seed/lera4/600/800','https://picsum.photos/seed/lera5/600/800','https://picsum.photos/seed/lera6/600/800']},
  {vk_id:-8,name:'Артём',age:30,gender:'male',city:'Сочи',bio:'Сёрф, горы и собака по имени Пиксель. Покажу лучшие виды побережья.',interests:['Спорт','Путешествия','Фото'],hue:205,emoji:'🌊',mutual:false,created_at:'2026-12-04',
-  photos:['https://picsum.photos/seed/artem1/600/800','https://picsum.photos/seed/artem2/600/800']}
+  photos:['https://picsum.photos/seed/artem1/600/800','https://picsum.photos/seed/artem2/600/800','https://picsum.photos/seed/artem3/600/800','https://picsum.photos/seed/artem4/600/800','https://picsum.photos/seed/artem5/600/800','https://picsum.photos/seed/artem6/600/800']}
 ];
 
 function applyTheme(scheme){
@@ -385,7 +385,7 @@ function activity(c){
 function dcardHTML(c){
   const p=c.profile||c;
   const phs=p.photos||[];
-  const dotsN=Math.max(1,Math.min(3,phs.length));
+  const dotsN=Math.max(1,Math.min(6,phs.length));
   let dots='';for(let i=0;i<dotsN;i++)dots+='<span class="dot'+(i===0?' on':'')+'"></span>';
   const photo=phs[0]?'<img class="ph" src="'+phs[0]+'" alt="">':'<div class="pemoji">'+esc(p.emoji||'💫')+'</div>';
   const ints=(p.interests||[]).map((t,i)=>'<span class="ichip'+(i%2?' hot':'')+'">'+(IEMO[t]||'✨')+' '+esc(t)+'</span>').join('');
@@ -602,7 +602,7 @@ function renderMatches(){
 
 let pGender=null,pLooking='all',pInt=new Set(),pPhotos=[];
 function renderPhotos(){
-  $('p-photos').innerHTML=pPhotos.map((u,i)=>'<div class="phitem"><img src="'+u+'"><button data-i="'+i+'" title="Убрать">✕</button></div>').join('')+(pPhotos.length<3?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
+  $('p-photos').innerHTML=pPhotos.map((u,i)=>'<div class="phitem"><img src="'+u+'"><button data-i="'+i+'" title="Убрать">✕</button></div>').join('')+(pPhotos.length<6?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
   $('p-photos').querySelectorAll('.phitem button').forEach(b=>b.onclick=()=>{pPhotos.splice(+b.dataset.i,1);renderPhotos();});
   const add=$('phadd');if(add)add.onclick=()=>$('phfile').click();
 }
@@ -629,7 +629,7 @@ $('phfile').onchange=e=>{
 function renderProfile(){
   const p=me.profile||{};
   $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
-  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pPhotos=(p.photos||[]).slice(0,3);
+  pGender=p.gender||null;pLooking=p.looking||'all';pInt=new Set(p.interests||[]);pPhotos=(p.photos||[]).slice(0,6);
   renderPhotos();
   document.querySelectorAll('#p-gender .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pGender));
   document.querySelectorAll('#p-looking .chip').forEach(c=>c.classList.toggle('on',c.dataset.v===pLooking));
