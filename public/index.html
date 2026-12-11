@@ -25,10 +25,15 @@ body.dark #s-feed{background:var(--bg)}
 body.dark .card{background:var(--surface)}
 .card.back1{transform:scale(.95);opacity:.5;pointer-events:none}
 .card.back2{transform:scale(.9);opacity:.3;pointer-events:none}
-.photo-wrap{position:absolute;inset:0}
+.photo-wrap{position:absolute;inset:0;cursor:pointer}
 .photo-wrap img{width:100%;height:100%;object-fit:cover}
 .photo-wrap .gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.7) 30%,transparent 60%)}
-.photo-wrap .badges{position:absolute;top:60px;left:16px;display:flex;gap:8px;flex-wrap:wrap}
+.story-bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:5px;z-index:7}
+.story-bar{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.story-fill{height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}
+.tap-hint{position:absolute;top:0;bottom:0;width:50%;z-index:6}
+.tap-hint.left{left:0}.tap-hint.right{right:0}
+.photo-wrap .badges{position:absolute;top:34px;left:16px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
 .badge-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);font-size:13px;color:#fff}
 .badge-pill .dot{width:8px;height:8px;border-radius:50%;background:#4caf50}
 .info-overlay{position:absolute;bottom:140px;left:0;right:0;padding:0 16px;z-index:5}
@@ -38,17 +43,15 @@ body.dark .card{background:var(--surface)}
 .interests-chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);font-size:13px;color:#fff;border:1px solid rgba(255,255,255,.1)}
 .chip.hot{background:rgba(255,107,157,.3);border-color:rgba(255,107,157,.5)}
-.actions{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:12px;padding:0 16px;z-index:5}
+.actions{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:12px;padding:0 16px;z-index:8}
 .act-btn{flex:1;max-width:120px;height:56px;border-radius:28px;border:none;font-size:24px;cursor:pointer;color:#fff;transition:.2s;display:flex;align-items:center;justify-content:center}
 .act-btn:hover{transform:scale(1.05)}
 .act-btn.red{background:var(--red)}
-.act-btn.purple{background:var(--purple)}
 .act-btn.blue{background:var(--blue)}
 @media(min-width:900px){
   .card{display:grid;grid-template-columns:55% 45%}
   .photo-wrap{position:relative}
   .photo-wrap .gradient{display:none}
-  .photo-wrap .badges{top:20px}
   .info-overlay{position:relative;bottom:auto;padding:24px;overflow-y:auto;max-height:100vh}
   .info-overlay .name-row h2{font-size:32px}
   .info-section{margin-top:24px}
@@ -167,12 +170,14 @@ const LTEXT={serious:'Серьёзные отношения',all:'Всех',frie
 const params=new URLSearchParams(location.search);
 try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));}catch(e){}
 const isVK=params.has('vk_app_id');
-let token=null,me=null,cards=[],unreadMap={};
+let token=null,me=null,cards=[],unreadMap={},photoIdx=0;
 
 const DEMO=[
-  {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://picsum.photos/seed/anastasia1/600/800','https://picsum.photos/seed/anastasia2/600/800'],looking:'serious',gender:'female',zodiac:'Лев',mutual:true},
-  {vk_id:-2,name:'Марк',age:27,city:'Санкт-Петербург',bio:'Гитарист и повар',interests:['Музыка','Кино','Рестораны'],photos:['https://picsum.photos/seed/mark1/600/800'],looking:'all',gender:'male',mutual:false},
-  {vk_id:-3,name:'Соня',age:22,city:'Казань',bio:'Архитектор',interests:['Фото','Книги','Путешествия'],photos:['https://picsum.photos/seed/sonya1/600/800'],looking:'all',gender:'female',mutual:false}
+  {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://randomuser.me/api/portraits/women/65.jpg','https://randomuser.me/api/portraits/women/44.jpg','https://randomuser.me/api/portraits/women/68.jpg'],looking:'serious',gender:'female',mutual:true},
+  {vk_id:-2,name:'Марк',age:27,city:'Санкт-Петербург',bio:'Гитарист и повар',interests:['Музыка','Кино','Рестораны'],photos:['https://randomuser.me/api/portraits/men/32.jpg','https://randomuser.me/api/portraits/men/45.jpg'],looking:'all',gender:'male',mutual:false},
+  {vk_id:-3,name:'Соня',age:22,city:'Казань',bio:'Архитектор',interests:['Фото','Книги','Путешествия'],photos:['https://randomuser.me/api/portraits/women/43.jpg','https://randomuser.me/api/portraits/women/56.jpg','https://randomuser.me/api/portraits/women/33.jpg'],looking:'all',gender:'female',mutual:false},
+  {vk_id:-4,name:'Тимур',age:29,city:'Москва',bio:'Бег и фантастика',interests:['Спорт','Книги','Кофе'],photos:['https://randomuser.me/api/portraits/men/75.jpg','https://randomuser.me/api/portraits/men/22.jpg'],looking:'all',gender:'male',mutual:true},
+  {vk_id:-5,name:'Ева',age:26,city:'Екатеринбург',bio:'Танцы и плёнка',interests:['Флористика','Путешествия','Прогулки'],photos:['https://randomuser.me/api/portraits/women/90.jpg','https://randomuser.me/api/portraits/women/12.jpg'],looking:'serious',gender:'female',mutual:false}
 ];
 
 function applyTheme(scheme){
@@ -236,6 +241,7 @@ async function loadFeed(){
 }
 
 function renderStack(){
+  photoIdx=0;
   const stack=$('stack');stack.innerHTML='';
   if(!cards.length){stack.innerHTML='<div class="emptylist"><div class="big">🌙</div>Анкеты закончились</div>';return;}
   for(let i=Math.min(2,cards.length-1);i>=0;i--){
@@ -247,45 +253,90 @@ function renderStack(){
   }
 }
 
+function activity(c){
+  const p=c.profile||c;
+  const was=p.gender==='male'?'Был':'Была';
+  if(c.demo)return was+' сегодня';
+  if(!c.last_active)return 'Недавно';
+  const d=Math.floor((Date.now()-new Date(c.last_active).getTime())/86400000);
+  if(d<=0)return was+' сегодня';
+  if(d===1)return was+' вчера';
+  return was+' '+d+' дн. назад';
+}
+
 function renderCard(card){
   const p=card.profile||card;
   const isMobile=window.innerWidth<900;
-  const photo=(p.photos&&p.photos[0])||'https://via.placeholder.com/600x800';
+  const phs=p.photos||[];
+  const photo=phs[0]||'https://via.placeholder.com/600x800/222/888?text=LoveDive';
   const name=p.name||'Аноним';
   const age=p.age||'';
   const city=p.city||'';
   const interests=p.interests||[];
-  const lastActive=card.last_active;
-  let actText='Недавно';
-  if(card.demo)actText='Была сегодня';
-  else if(lastActive){const d=Math.floor((Date.now()-new Date(lastActive).getTime())/86400000);if(d<=0)actText='Была сегодня';else if(d===1)actText='Была вчера';else actText='Была '+d+' дн. назад';}
-  
-  let html=`<div class="photo-wrap"><img src="${photo}" alt="${name}"><div class="gradient"></div><div class="badges"><span class="badge-pill"><span class="dot"></span>${actText}</span>${city?`<span class="badge-pill">📍 ${city}</span>`:''}</div>`;
-  
+
+  let bars='';
+  if(phs.length>1){
+    bars='<div class="story-bars">'+phs.map((_,i)=>`<div class="story-bar"><div class="story-fill" style="width:${i<=photoIdx?'100%':'0%'}"></div></div>`).join('')+'</div>';
+  }
+
+  let html=`<div class="photo-wrap"><img src="${photo}" alt="${name}"><div class="gradient"></div>${bars}<div class="badges"><span class="badge-pill"><span class="dot"></span>${activity(card)}</span>${city?`<span class="badge-pill">📍 ${city}</span>`:''}</div>`;
+
   if(isMobile){
     html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="interests-label">✨ Интересы</div><div class="interests-chips">${interests.slice(0,3).map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div>`;
   }
   html+=`</div>`;
-  
+
   if(!isMobile){
     html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="info-section"><h3>Интересы</h3><div class="interests-chips">${interests.map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div></div>`;
   }
-  
-  html+=`<div class="actions"><button class="act-btn red" data-action="skip">✕</button><button class="act-btn purple" data-action="undo">↩</button><button class="act-btn blue" data-action="like">♡</button></div>`;
+
+  html+=`<div class="actions"><button class="act-btn red" data-action="skip">✕</button><button class="act-btn blue" data-action="like">♡</button></div>`;
   return html;
+}
+
+function updateStoryUI(cardEl,phs){
+  const img=cardEl.querySelector('.photo-wrap img');
+  if(img)img.src=phs[photoIdx];
+  cardEl.querySelectorAll('.story-fill').forEach((f,i)=>{f.style.width=i<=photoIdx?'100%':'0%';});
 }
 
 function attachCardEvents(cardEl,card){
   cardEl.querySelectorAll('.act-btn').forEach(btn=>{
-    btn.onclick=()=>handleAction(btn.dataset.action,card,cardEl);
+    btn.onclick=e=>{e.stopPropagation();handleAction(btn.dataset.action,card,cardEl);};
   });
   let drag=null;
   const handle=cardEl.querySelector('.photo-wrap');
-  handle.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,dx:0};try{handle.setPointerCapture(e.pointerId);}catch(err){}cardEl.style.transition='none';});
-  handle.addEventListener('pointermove',e=>{if(!drag)return;drag.dx=e.clientX-drag.x;cardEl.style.transform=`translate(${drag.dx}px,0) rotate(${drag.dx*.05}deg)`;});
-  handle.addEventListener('pointerup',()=>{if(!drag)return;const dx=drag.dx;drag=null;
-    if(dx>90)handleAction('like',card,cardEl);else if(dx<-90)handleAction('skip',card,cardEl);
-    else{cardEl.style.transition='transform .3s';cardEl.style.transform='';}});
+  handle.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.act-btn'))return;
+    drag={x:e.clientX,dx:0,moved:false};
+    try{handle.setPointerCapture(e.pointerId);}catch(err){}
+    cardEl.style.transition='none';
+  });
+  handle.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    drag.dx=e.clientX-drag.x;
+    drag.moved=Math.abs(drag.dx)>8;
+    if(drag.moved)cardEl.style.transform=`translate(${drag.dx}px,0) rotate(${drag.dx*.05}deg)`;
+  });
+  handle.addEventListener('pointerup',e=>{
+    if(!drag)return;
+    const dx=drag.dx,moved=drag.moved;
+    const rect=cardEl.getBoundingClientRect();
+    const rel=(e.clientX-rect.left)/rect.width;
+    drag=null;
+    if(moved){
+      if(dx>90)handleAction('like',card,cardEl);
+      else if(dx<-90)handleAction('skip',card,cardEl);
+      else{cardEl.style.transition='transform .3s';cardEl.style.transform='';}
+    }else{
+      const phs=(card.profile||card).photos||[];
+      if(phs.length>1){
+        photoIdx=rel>0.5?Math.min(photoIdx+1,phs.length-1):Math.max(photoIdx-1,0);
+        updateStoryUI(cardEl,phs);
+      }
+    }
+  });
+  handle.addEventListener('pointercancel',()=>{drag=null;cardEl.style.transition='transform .3s';cardEl.style.transform='';});
 }
 
 async function handleAction(action,card,el){
@@ -293,11 +344,10 @@ async function handleAction(action,card,el){
     if(el){el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${action==='like'?600:-600}px,-40px) rotate(${action==='like'?18:-18}deg)`;el.style.opacity=0;}
     setTimeout(async()=>{
       const i=cards.indexOf(card);if(i>-1)cards.splice(i,1);
+      photoIdx=0;
       if(!card.demo){try{const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:card.vk_id,type:action})});if(r.isMatch)showMatch(card);}catch(e){}}
       renderStack();
     },el?260:0);
-  }else if(action==='undo'){
-    if(cards.length){const last=cards.shift();renderStack();showToast('Отменено');}
   }
 }
 
