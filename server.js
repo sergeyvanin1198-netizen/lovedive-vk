@@ -58,6 +58,94 @@ async function isMatch(a, b) {
   return r.rows.length > 0;
 }
 
+// ===== Координаты городов России =====
+const CITIES = {
+  'москва': [55.7558, 37.6173],
+  'санкт-петербург': [59.9343, 30.3351], 'спб': [59.9343, 30.3351], 'питер': [59.9343, 30.3351], 'ленинград': [59.9343, 30.3351],
+  'казань': [55.7887, 49.1221],
+  'екатеринбург': [56.8389, 60.6057],
+  'новосибирск': [55.0084, 82.9357],
+  'сочи': [43.6028, 39.7342],
+  'нижний новгород': [56.2965, 43.9361],
+  'самара': [53.2001, 50.1500],
+  'омск': [54.9885, 73.3242],
+  'челябинск': [55.1644, 61.4368],
+  'ростов-на-дону': [47.2357, 39.7015],
+  'уфа': [54.7388, 55.9721],
+  'красноярск': [56.0184, 92.8672],
+  'воронеж': [51.6720, 39.1843],
+  'пермь': [58.0105, 56.2502],
+  'волгоград': [48.7080, 44.5133],
+  'краснодар': [45.0355, 38.9753],
+  'саратов': [51.5924, 46.0348],
+  'тюмень': [57.1522, 65.5272],
+  'тольятти': [53.5303, 49.3461],
+  'ижевск': [56.8527, 53.2045],
+  'барнаул': [53.3606, 83.7636],
+  'ульяновск': [54.3142, 48.4031],
+  'иркутск': [52.2978, 104.2964],
+  'хабаровск': [48.4827, 135.0839],
+  'ярославль': [57.6261, 39.8845],
+  'владивосток': [43.1155, 131.8855],
+  'махачкала': [42.9849, 47.5047],
+  'томск': [56.4977, 84.9744],
+  'оренбург': [51.7727, 55.0988],
+  'кемерово': [55.3333, 86.0833],
+  'рязань': [54.6293, 39.7366],
+  'астрахань': [46.3497, 48.0408],
+  'набережные челны': [55.7251, 52.4069],
+  'пенза': [53.2007, 45.0046],
+  'липецк': [52.6031, 39.5708],
+  'киров': [58.6035, 49.6680],
+  'чебоксары': [56.1322, 47.2519],
+  'тула': [54.2045, 37.6156],
+  'калининград': [54.7104, 20.4522],
+  'курск': [51.7373, 36.1873],
+  'ставрополь': [45.0428, 41.9734],
+  'улан-удэ': [51.8272, 107.6063],
+  'тверь': [56.8587, 35.9176],
+  'магнитогорск': [53.4117, 59.0459],
+  'иваново': [56.9977, 40.9736],
+  'брянск': [53.2521, 34.3717],
+  'белгород': [50.5952, 36.5877],
+  'сургут': [61.2500, 73.4167],
+  'владимир': [56.1366, 40.3966],
+  'архангельск': [64.5401, 40.5433],
+  'калуга': [54.5293, 36.2754],
+  'чита': [52.0299, 113.4691],
+  'смоленск': [54.7818, 32.0401],
+  'саранск': [54.1838, 45.1749],
+  'мурманск': [68.9585, 33.0827],
+  'якутск': [62.0355, 129.6755],
+  'грозный': [43.3181, 45.6986],
+  'вологда': [59.2239, 39.8847],
+  'кострома': [57.7679, 40.9269],
+  'тамбов': [52.7214, 41.4523],
+  'петрозаводск': [61.7849, 34.3469],
+  'симферополь': [44.9521, 34.1024],
+  'севастополь': [44.6167, 33.5254],
+  'новороссийск': [44.7230, 37.7686],
+  'йошкар-ола': [56.6327, 47.8917],
+  'алматы': [43.2220, 76.8512],
+  'минск': [53.9045, 27.5615],
+  'киев': [50.4501, 30.5234],
+};
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function getCityCoords(city) {
+  if (!city) return null;
+  const key = city.toLowerCase().trim().replace(/ё/g, 'е');
+  return CITIES[key] || null;
+}
+
+// ===== API =====
 server.get('/api/health', (req, res) => res.json({ ok: true, dev: ALLOW_DEV }));
 
 server.post('/api/auth', (req, res) => {
@@ -87,11 +175,55 @@ server.delete('/api/me', auth, ah(async (req, res) => {
 }));
 
 server.get('/api/feed', auth, ah(async (req, res) => {
+  // Получаем город пользователя
+  const me = await pool.query('SELECT profile FROM users WHERE vk_id=$1', [req.vk_id]);
+  const myCity = me.rows[0]?.profile?.city || null;
+  const myCoords = getCityCoords(myCity);
+  
+  // Берём кандидатов (с запасом, чтобы после сортировки осталось 30)
   const r = await pool.query(`SELECT vk_id, profile, created_at, last_active FROM users
     WHERE vk_id <> $1 AND profile IS NOT NULL
       AND vk_id NOT IN (SELECT to_vk_id FROM swipes WHERE from_vk_id=$1)
-    ORDER BY random() LIMIT 30`, [req.vk_id]);
-  res.json({ cards: r.rows });
+    ORDER BY random() LIMIT 100`, [req.vk_id]);
+  
+  let cards = r.rows;
+  
+  if (myCoords && myCity) {
+    const myCityNorm = myCity.toLowerCase().trim().replace(/ё/g, 'е');
+    
+    cards.sort((a, b) => {
+      const aCity = a.profile?.city;
+      const bCity = b.profile?.city;
+      const aNorm = aCity ? aCity.toLowerCase().trim().replace(/ё/g, 'е') : '';
+      const bNorm = bCity ? bCity.toLowerCase().trim().replace(/ё/g, 'е') : '';
+      
+      // 1. Сначала анкеты из того же города
+      const aSame = aNorm === myCityNorm;
+      const bSame = bNorm === myCityNorm;
+      if (aSame && !bSame) return -1;
+      if (!aSame && bSame) return 1;
+      if (aSame && bSame) return 0;
+      
+      // 2. Потом по расстоянию между городами
+      const aCoords = getCityCoords(aCity);
+      const bCoords = getCityCoords(bCity);
+      if (aCoords && bCoords) {
+        const da = haversine(myCoords[0], myCoords[1], aCoords[0], aCoords[1]);
+        const db = haversine(myCoords[0], myCoords[1], bCoords[0], bCoords[1]);
+        return da - db;
+      }
+      // Если координаты есть только у одного — он ближе (известный город)
+      if (aCoords) return -1;
+      if (bCoords) return 1;
+      
+      // 3. Если ни у одного нет координат — сохраняем случайный порядок
+      return 0;
+    });
+  }
+  
+  // Ограничиваем до 30
+  cards = cards.slice(0, 30);
+  res.json({ cards });
 }));
 
 server.post('/api/swipe', auth, ah(async (req, res) => {
