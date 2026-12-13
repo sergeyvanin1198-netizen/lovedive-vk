@@ -65,20 +65,36 @@
   .match-ava img { width: 100%; height: 100%; object-fit: cover; }
   .unread-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--pink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
 
-  /* ИСПРАВЛЕННЫЙ CSS ЧАТА */
+  /* ЧАТ С КНОПКОЙ НАЗАД */
   #chat.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  .chat-header { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  .chat-back-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg); color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .chat-back-btn:hover { background: var(--line); }
+  .chat-header-info { flex: 1; }
+  .chat-header-name { font-size: 16px; font-weight: 600; color: var(--text); }
+  .chat-header-status { font-size: 12px; color: var(--text2); }
+  
   .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex; flex-direction:column; gap: 8px; min-height: 0; -webkit-overflow-scrolling: touch; }
-  .message { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-break: break-word; animation: msgIn 0.25s ease; }
+  
+  /* УЛУЧШЕННЫЕ СООБЩЕНИЯ С АВАТАРКАМИ */
+  .message-row { display: flex; gap: 8px; max-width: 85%; animation: msgIn 0.25s ease; }
+  .message-row.sent { align-self: flex-end; flex-direction: row-reverse; }
+  .message-row.received { align-self: flex-start; }
+  .message-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .message-ava img { width: 100%; height: 100%; object-fit: cover; }
+  .message-bubble { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-break: break-word; max-width: calc(100% - 40px); }
+  .message-row.sent .message-bubble { background: var(--pink); color: #fff; border-bottom-right-radius: 6px; }
+  .message-row.received .message-bubble { background: var(--surface); color: var(--text); border-bottom-left-radius: 6px; }
+  .message-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; }
+  
   @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .message.sent { background: var(--pink); align-self: flex-end; color:#fff; border-bottom-right-radius: 6px; }
-  .message.received { background: var(--surface); align-self: flex-start; color: var(--text); border-bottom-left-radius: 6px; }
+  
   .chat-input-wrap { flex-shrink: 0; padding: 10px; background: var(--surface); border-top: 1px solid var(--line); }
   .chat-input { display: flex; gap: 8px; align-items: center; }
   .chat-input input { flex: 1; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
   .chat-input input:focus { border-color: var(--pink); }
   .chat-input button { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; font-size: 18px; }
-  .chat-input button.ghost { background: transparent; border: 1px solid var(--line); font-size: 14px; }
 
   .chat-error { text-align: center; padding: 40px 20px; color: var(--text2); }
   .chat-error .big { font-size: 40px; margin-bottom: 12px; }
@@ -150,14 +166,20 @@
       <div id="matches-list"></div>
     </div>
 
-    <!-- ИСПРАВЛЕННАЯ РАЗМЕТКА ЧАТА -->
+    <!-- ЧАТ С КНОПКОЙ НАЗАД -->
     <div id="chat" class="screen">
+      <div class="chat-header">
+        <button class="chat-back-btn" onclick="closeChat()">←</button>
+        <div class="chat-header-info">
+          <div class="chat-header-name" id="chat-header-name">Собеседник</div>
+          <div class="chat-header-status">онлайн</div>
+        </div>
+      </div>
       <div class="chat-container">
         <div class="chat-messages" id="chat-messages"></div>
         <div class="chat-input-wrap">
           <div class="chat-input">
             <input id="chat-input" placeholder="Сообщение..." inputmode="text" autocomplete="off">
-            <button class="ghost" onclick="hideKeyboard()" title="Скрыть клавиатуру">✓</button>
             <button onclick="sendMessage()" title="Отправить">➤</button>
           </div>
         </div>
@@ -374,9 +396,17 @@ async function loadUnread() {
 async function openChat(m) {
   currentChat = m;
   lastMsgCount = 0;
+  const p = m.profile || {};
+  document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
   showScreen('chat');
   await loadMessages();
   startChatPolling();
+}
+
+function closeChat() {
+  stopChatPolling();
+  currentChat = null;
+  showScreen('matches');
 }
 
 async function loadMessages() {
@@ -395,18 +425,29 @@ async function loadMessages() {
       return;
     }
     
-    // Рендерим только если количество изменилось (избегаем мерцания)
     if (msgs.length !== lastMsgCount) {
+      const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
+      const myPhoto = (me?.photos && me.photos[0]) || '';
+      
       c.innerHTML = msgs.map(m => {
         const isMine = m.from_tg_id === myId;
-        return `<div class="message ${isMine ? 'sent' : 'received'}">${escapeHtml(m.text)}</div>`;
+        const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const ava = isMine ? (myPhoto ? `<img src="${myPhoto}">` : '👤') : (chatPartnerPhoto ? `<img src="${chatPartnerPhoto}">` : '💫');
+        
+        return `<div class="message-row ${isMine ? 'sent' : 'received'}">
+          <div class="message-ava">${ava}</div>
+          <div class="message-bubble">
+            <div>${escapeHtml(m.text)}</div>
+            <div class="message-time">${time}</div>
+          </div>
+        </div>`;
       }).join('');
+      
       lastMsgCount = msgs.length;
       c.scrollTop = c.scrollHeight;
       console.log('✅ Rendered', msgs.length, 'messages. myId:', myId);
     }
     
-    // Помечаем как прочитанные
     await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) }).catch(()=>{});
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
@@ -430,15 +471,13 @@ async function sendMessage() {
     console.log('📤 Отправка:', text, '→', currentChat.tg_id);
     await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     input.value = '';
-    lastMsgCount = 0; // форсируем перерисовку
+    lastMsgCount = 0;
     await loadMessages();
   } catch (e) { 
     console.error('❌ sendMessage error:', e);
     if (tg?.showAlert) tg.showAlert('Ошибка: ' + e.message); 
   }
 }
-
-function hideKeyboard() { document.getElementById('chat-input').blur(); if (tg?.closeKeyboard) tg.closeKeyboard(); }
 
 function renderPhotos() {
   const grid = document.getElementById('p-photos');
