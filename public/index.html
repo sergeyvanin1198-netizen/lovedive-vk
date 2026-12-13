@@ -9,27 +9,21 @@
   :root { --bg: var(--tg-theme-bg-color, #0f0f0f); --surface: var(--tg-theme-secondary-bg-color, #1a1a1a); --text: var(--tg-theme-text-color, #fff); --text2: var(--tg-theme-hint-color, #a0a0a0); --pink: #ff6b9d; --line: rgba(255,255,255,0.1); }
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
   body { background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  
   #app { display: none; flex-direction: column; height: 100%; }
   main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; min-height: 0; }
-  
   .screen { display: none; }
   .screen.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
   .screen.scrollable { overflow-y: auto; padding: 20px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
   #feed.active { overflow: hidden; padding-bottom: 0; }
   #chat.active { overflow: hidden; padding: 0; }
-  
   .card-stack { position: relative; flex: 1; min-height: 400px; max-width: 400px; width: 100%; margin: 0 auto; }
-  
   #landing { text-align: center; padding-top: 100px; }
   #landing h1 { font-size: 42px; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; color: transparent; margin-bottom: 20px; }
   .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
   .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
-
   .save-bar { position: sticky; top: 0; margin: -20px -20px 20px; padding: 12px 20px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 10; display: flex; align-items: center; gap: 12px; }
   .save-bar h2 { font-size: 18px; flex: 1; }
   .save-bar .btn-save { padding: 10px 20px; border-radius: 20px; border: none; background: linear-gradient(90deg, #ff6b9d, #c44569); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-
   .card { position: absolute; inset: 0; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .card img { width: 100%; height: 70%; object-fit: cover; }
   .card-info { padding: 20px; }
@@ -42,29 +36,23 @@
   .act-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
   .act-btn.skip { background: #ff4757; }
   .act-btn.like { background: #2ed573; }
-  
   .empty-cards { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; color: var(--text2); padding: 40px; }
   .empty-cards .big { font-size: 48px; margin-bottom: 16px; }
-
   .nav { display: flex; justify-content: space-around; background: var(--surface); padding: 15px; border-top: 1px solid var(--line); flex-shrink: 0; }
   .nav button { background: none; border: none; color: var(--text2); font-size: 14px; cursor: pointer; position: relative; }
   .nav button.active { color: var(--pink); font-weight: bold; }
   .nav-badge { position: absolute; top: -4px; right: -4px; background: var(--pink); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; min-width: 18px; text-align: center; }
-
   .form-group { margin-bottom: 15px; }
   .form-group label { display: block; color: var(--text2); margin-bottom: 5px; font-size: 14px; }
   .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font-size: 15px; }
-  
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
   .stat-box { background: var(--surface); border-radius: 12px; padding: 12px; text-align: center; }
   .stat-box b { display: block; font-size: 22px; color: var(--pink); }
   .stat-box span { font-size: 11px; color: var(--text2); }
-
   .match-item { background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; position: relative; }
   .match-ava { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--bg); display:flex;align-items:center;justify-content:center;font-size:24px; }
   .match-ava img { width: 100%; height: 100%; object-fit: cover; }
   .unread-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--pink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
-
   #chat.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
   .chat-header { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .chat-back-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg); color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -72,10 +60,8 @@
   .chat-header-info { flex: 1; }
   .chat-header-name { font-size: 16px; font-weight: 600; color: var(--text); }
   .chat-header-status { font-size: 12px; color: var(--text2); }
-  
   .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex; flex-direction:column; gap: 8px; min-height: 0; -webkit-overflow-scrolling: touch; background: var(--bg); }
-  
   .message-row { display: flex; gap: 8px; max-width: 85%; animation: msgIn 0.2s ease; margin: 4px 0; }
   .message-row.sent { align-self: flex-end; flex-direction: row-reverse; }
   .message-row.received { align-self: flex-start; }
@@ -86,29 +72,21 @@
   .message-row.received .message-bubble { background: var(--surface); color: var(--text); border-bottom-left-radius: 6px; border: 1px solid var(--line); }
   .message-row.pending .message-bubble { opacity: 0.6; }
   .message-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; display: block; }
-  
   @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  
   .chat-input-wrap { flex-shrink: 0; padding: 10px; background: var(--surface); border-top: 1px solid var(--line); }
   .chat-input { display: flex; gap: 8px; align-items: center; }
   .chat-input input { flex: 1; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
   .chat-input input:focus { border-color: var(--pink); }
   .chat-input button { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; font-size: 18px; }
-
-  .chat-error { text-align: center; padding: 40px 20px; color: var(--text2); }
-  .chat-error .big { font-size: 40px; margin-bottom: 12px; }
-  .chat-empty { text-align: center; padding: 40px 20px; color: var(--text2); }
-  .chat-empty .big { font-size: 40px; margin-bottom: 12px; }
-
+  .chat-error, .chat-empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .chat-error .big, .chat-empty .big { font-size: 40px; margin-bottom: 12px; }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
   .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
-
   .phgrid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .phitem { position: relative; width: 90px; height: 90px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
   .phitem img { width: 100%; height: 100%; object-fit: cover; }
   .phitem button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.7); color: #fff; cursor: pointer; font-size: 12px; }
   .phadd { width: 90px; height: 90px; border-radius: 12px; border: 2px dashed var(--line); background: var(--surface); color: var(--text2); font-size: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-
   .match-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.3s; }
   .match-modal .box { background: var(--surface); border-radius: 24px; padding: 32px 24px; max-width: 340px; width: 100%; text-align: center; animation: pop 0.4s; }
   .match-modal .avas { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
@@ -134,27 +112,18 @@
 <div id="app">
   <main>
     <div id="feed" class="screen active"><div class="card-stack" id="stack"></div></div>
-
     <div id="profile" class="screen scrollable">
-      <div class="save-bar">
-        <h2>👤 Мой профиль</h2>
-        <button class="btn-save" onclick="saveProfile()">💾 Сохранить</button>
-      </div>
+      <div class="save-bar"><h2>👤 Мой профиль</h2><button class="btn-save" onclick="saveProfile()">💾 Сохранить</button></div>
       <div id="profile-error"></div>
       <div class="form-group"><label>Фото (до 6)</label><div class="phgrid" id="p-photos"></div><input type="file" id="phfile" accept="image/*" style="display:none"></div>
       <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
       <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
       <div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
-      <div class="form-group"><label>Ваш пол</label>
-        <select id="p-gender"><option value="">Выберите</option><option value="female">Девушка</option><option value="male">Парень</option></select>
-      </div>
-      <div class="form-group"><label>Кого ищем</label>
-        <select id="p-looking"><option value="all">Всех</option><option value="female">Девушек</option><option value="male">Парней</option></select>
-      </div>
+      <div class="form-group"><label>Ваш пол</label><select id="p-gender"><option value="">Выберите</option><option value="female">Девушка</option><option value="male">Парень</option></select></div>
+      <div class="form-group"><label>Кого ищем</label><select id="p-looking"><option value="all">Всех</option><option value="female">Девушек</option><option value="male">Парней</option></select></div>
       <div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
       <button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
     </div>
-
     <div id="matches" class="screen scrollable">
       <h2 style="margin-bottom:20px;">Пары</h2>
       <div class="stats">
@@ -164,13 +133,12 @@
       </div>
       <div id="matches-list"></div>
     </div>
-
     <div id="chat" class="screen">
       <div class="chat-header">
         <button class="chat-back-btn" onclick="closeChat()">←</button>
         <div class="chat-header-info">
           <div class="chat-header-name" id="chat-header-name">Собеседник</div>
-          <div class="chat-header-status" id="chat-header-status">онлайн</div>
+          <div class="chat-header-status">онлайн</div>
         </div>
       </div>
       <div class="chat-container">
@@ -219,8 +187,8 @@ async function startApp() {
     const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData: tg?.initData || '', initDataUnsafe: tg?.initDataUnsafe || null }) });
     token = authData.token;
     myId = Number(authData.tg_id) || 0;
-    console.log('✅ Auth OK, myId:', myId, 'type:', typeof myId);
-    if (!myId) { tg?.showAlert('Ошибка: не удалось определить ваш ID. Перезапустите приложение.'); return; }
+    console.log('✅ Auth OK, myId:', myId);
+    if (!myId) { tg?.showAlert('Ошибка: не удалось определить ID'); return; }
     const init2 = await api('/api/init', { method: 'POST' });
     me = init2.profile;
     if (!me) showScreen('profile');
@@ -289,8 +257,7 @@ async function likeCard() {
   try {
     const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
     if (r.isMatch) {
-      const realMatch = { tg_id: card.tg_id, profile: p, created_at: new Date().toISOString() };
-      matches.unshift(realMatch);
+      matches.unshift({ tg_id: card.tg_id, profile: p, created_at: new Date().toISOString() });
       showMatch(card);
     }
   } catch (e) { console.error('❌ Ошибка лайка:', e); }
@@ -359,12 +326,12 @@ function renderMatches() {
   list.querySelectorAll('.match-item').forEach(el => { el.onclick = () => openChat(matches[+el.dataset.i]); });
 }
 
+// ⚡ БЫСТРЫЙ POLLING: каждые 500 мс
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
     loadMessages();
-    // 🔥 POLLING КАЖДЫЕ 1.5 СЕКУНДЫ
-    chatPollingTimer = setInterval(() => loadMessages(), 1500);
+    chatPollingTimer = setInterval(() => loadMessages(), 500);
   }
 }
 
@@ -429,16 +396,14 @@ async function sendMessage() {
     </div>
   </div>`);
   c.scrollTop = c.scrollHeight;
-  
   input.value = '';
   
   try {
     console.log('📤 Отправка:', text, '→', currentChat.tg_id, '| myId:', myId);
-    const result = await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
-    console.log('✅ Отправлено. Ответ сервера:', result);
+    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     const pendingEl = document.getElementById('msg-' + tempId);
     if (pendingEl) pendingEl.remove();
-    lastMsgCount = -1;
+    lastMsgCount = -1; // форсируем полную перезагрузку
     await loadMessages();
     if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
   } catch (e) { 
@@ -452,68 +417,75 @@ async function sendMessage() {
   }
 }
 
+// ⚡ УМНАЯ ЗАГРУЗКА: первый раз — всё, потом — только новые
 async function loadMessages() {
   if (!currentChat) return;
   const c = document.getElementById('chat-messages');
   if (!c) return;
   
   try {
-    const d = await api('/api/messages?with=' + currentChat.tg_id);
+    // 🔥 Первый раз грузим всю историю, потом — только новые
+    const url = lastMsgCount === -1 
+      ? '/api/messages?with=' + currentChat.tg_id 
+      : '/api/messages/updates?with=' + currentChat.tg_id + '&after=' + lastMaxMsgId;
+    
+    const d = await api(url);
     const msgs = d.messages || [];
     
-    // 🔥 ОПРЕДЕЛЯЕМ НОВОЕ СООБЩЕНИЕ ОТ СОБЕСЕДНИКА
-    const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-    const hasNewFromPartner = msgs.some(m => Number(m.from_tg_id) !== myId && Number(m.id) > lastMaxMsgId);
+    if (msgs.length === 0) return;
     
-    console.log('📨 loadMessages: myId=', myId, '(', typeof myId, ') | msgs=', msgs.length, '| maxId=', maxId, '| lastMaxId=', lastMaxMsgId);
+    const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
+    const myPhoto = (me?.photos && me.photos[0]) || '';
     
-    if (msgs.length === 0) {
-      if (lastMsgCount !== 0) {
-        c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
-        lastMsgCount = 0;
-        lastMaxMsgId = 0;
-      }
-      return;
-    }
-    
-    // 🔥 ПЕРЕРИСОВЫВАЕМ ЕСЛИ ИЗМЕНИЛОСЬ КОЛИЧЕСТВО ИЛИ ПОЯВИЛОСЬ НОВОЕ СООБЩЕНИЕ
-    if (msgs.length !== lastMsgCount || hasNewFromPartner || lastMsgCount === -1) {
-      const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
-      const myPhoto = (me?.photos && me.photos[0]) || '';
-      
-      c.innerHTML = msgs.map((m, idx) => {
-        const fromId = Number(m.from_tg_id);
-        const isMine = fromId === myId;
-        const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-        const ava = isMine ? (myPhoto ? `<img src="${myPhoto}">` : '👤') : (chatPartnerPhoto ? `<img src="${chatPartnerPhoto}">` : '💫');
-        
-        if (idx < 3) console.log(`  msg[${idx}]: from_tg_id=${m.from_tg_id}(${typeof m.from_tg_id}) → num=${fromId} | myId=${myId} | isMine=${isMine}`);
-        
-        return `<div class="message-row ${isMine ? 'sent' : 'received'}">
-          <div class="message-ava">${ava}</div>
-          <div class="message-bubble">
-            <div>${escapeHtml(m.text)}</div>
-            <span class="message-time">${time}${isMine ? ' ✓' : ''}</span>
-          </div>
-        </div>`;
-      }).join('');
-      
+    if (lastMsgCount === -1) {
+      // Первая загрузка — рендерим всё
+      c.innerHTML = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
       lastMsgCount = msgs.length;
-      lastMaxMsgId = maxId;
-      c.scrollTop = c.scrollHeight;
-      
-      if (hasNewFromPartner && tg?.HapticFeedback) {
-        tg.HapticFeedback.notificationOccurred('success');
-      }
+    } else {
+      // ⚡ Добавляем только новые (без перерисовки старых)
+      const html = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
+      c.insertAdjacentHTML('beforeend', html);
+      lastMsgCount += msgs.length;
     }
     
-    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) }).catch(()=>{});
+    const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
+    if (maxId > lastMaxMsgId) lastMaxMsgId = maxId;
+    
+    const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
+    if (wasAtBottom) c.scrollTop = c.scrollHeight;
+    
+    const hasNewFromPartner = msgs.some(m => Number(m.from_tg_id) !== myId);
+    if (hasNewFromPartner && tg?.HapticFeedback) {
+      tg.HapticFeedback.notificationOccurred('success');
+    }
+    
+    console.log('⚡ Загружено:', msgs.length, '| всего:', lastMsgCount, '| lastMaxId:', lastMaxMsgId);
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
-    if (e.message.includes('Not a match')) {
-      c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Этот чат недоступен.</div>';
+    if (lastMsgCount === -1) {
+      if (e.message.includes('Not a match')) {
+        c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.</div>';
+      } else {
+        c.innerHTML = `<div class="chat-error"><div class="big">⚠️</div>Ошибка:<br>${escapeHtml(e.message)}</div>`;
+      }
     }
   }
+}
+
+function renderMessage(m, myPhoto, chatPartnerPhoto) {
+  const fromId = Number(m.from_tg_id);
+  const isMine = fromId === myId;
+  const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const ava = isMine 
+    ? (myPhoto ? `<img src="${myPhoto}">` : '👤') 
+    : (chatPartnerPhoto ? `<img src="${chatPartnerPhoto}">` : '💫');
+  return `<div class="message-row ${isMine ? 'sent' : 'received'}">
+    <div class="message-ava">${ava}</div>
+    <div class="message-bubble">
+      <div>${escapeHtml(m.text)}</div>
+      <span class="message-time">${time}${isMine ? ' ✓' : ''}</span>
+    </div>
+  </div>`;
 }
 
 function escapeHtml(s) {
@@ -574,10 +546,8 @@ async function deleteProfile() {
 
 document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
 
-// 🔥 ОБНОВЛЕНИЕ ПРИ ВОЗВРАТЕ В ПРИЛОЖЕНИЕ
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && currentChat) {
-    console.log('👁 App visible — форсируем обновление чата');
     lastMsgCount = -1;
     loadMessages();
   }
