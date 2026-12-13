@@ -40,6 +40,7 @@ async function ensureDB() {
     CREATE INDEX IF NOT EXISTS idx_tg_msg_unread ON tg_messages (to_tg_id, read);
   `);
   dbReady = true;
+  console.log('✅ Tables ready');
 }
 
 function verifyTelegramInitData(initData) {
@@ -105,6 +106,7 @@ app.post('/api/auth', async (req, res) => {
   if (!isValid && !ALLOW_DEV) return res.status(403).json({ error: 'Invalid initData' });
   const tg_id = extractTgId(initData, initDataUnsafe);
   if (!tg_id) return res.status(400).json({ error: 'Cannot extract user ID' });
+  console.log('✅ Auth: tg_id=' + tg_id);
   res.json({ token: jwt.sign({ tg_id }, JWT_SECRET, { expiresIn: '30d' }), tg_id, dev: !isValid });
 });
 
