@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>LoveDive</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #0f0f0f);
@@ -22,6 +23,7 @@
   #landing h1 { font-size: 42px; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; color: transparent; margin-bottom: 20px; }
   .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
   .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
+  .btn-vk { background: #0077FF; }
   .card-stack { position: relative; height: 100%; max-width: 400px; margin: 0 auto; }
   .card { position: absolute; inset: 0; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .card img { width: 100%; height: 70%; object-fit: cover; }
@@ -51,7 +53,7 @@
   .message.received { background: var(--surface); align-self: flex-start; }
   .chat-input { display: flex; gap: 8px; padding: 10px; background: var(--surface); }
   .chat-input input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); }
-  .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; }
+  .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
 </style>
 </head>
@@ -60,7 +62,9 @@
 <div id="landing" class="screen active">
   <h1>💘 LoveDive</h1>
   <p style="color: var(--text2); margin-bottom: 40px;">Найди свою половинку</p>
-  <button class="btn btn-primary" onclick="startApp()">Начать</button>
+  <button class="btn btn-primary" onclick="loginGuest()">Войти как гость</button>
+  <br>
+  <button class="btn btn-vk" onclick="loginVK()">Войти через VK</button>
 </div>
 
 <div id="app" style="display:none; flex-direction:column; height:100%;">
@@ -102,10 +106,11 @@
     </div>
     <div id="chat" class="screen">
       <div class="chat-container">
-        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-messages" id="chat-messages" onclick="hideKeyboard()"></div>
         <div class="chat-input">
-          <input id="chat-input" placeholder="Сообщение...">
-          <button onclick="sendMessage()">➤</button>
+          <input id="chat-input" placeholder="Сообщение..." inputmode="text">
+          <button onclick="sendMessage()" style="background:var(--pink)">➤</button>
+          <button onclick="hideKeyboard()" style="background:var(--surface);border:1px solid var(--line);font-size:14px;width:auto;padding:0 14px;border-radius:20px">✓</button>
         </div>
       </div>
     </div>
@@ -118,20 +123,20 @@
 </div>
 
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
 
 let token = null;
-let myId = 0;          // ← ВАЖНО: хранит ваш Telegram ID
-let me = null;         // profile объекта
+let myId = 0;
+let me = null;
 let cards = [];
 let matches = [];
 let currentChat = null;
+let platform = 'web';
 
 const DEMO = [
-  { tg_id: -1, profile: { name: 'Анна', age: 25, city: 'Москва', bio: 'Люблю кофе', interests: ['Кофе'], photos: ['https://picsum.photos/seed/anna1/800/1000'], gender: 'female' }, demo: true },
-  { tg_id: -2, profile: { name: 'Дмитрий', age: 28, city: 'Питер', bio: 'Фотограф', interests: ['Фото'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], gender: 'male' }, demo: true }
+  { id: -1, profile: { name: 'Анна', age: 25, city: 'Москва', bio: 'Люблю кофе', interests: ['Кофе'], photos: ['https://picsum.photos/seed/anna1/800/1000'], gender: 'female' }, demo: true },
+  { id: -2, profile: { name: 'Дмитрий', age: 28, city: 'Питер', bio: 'Фотограф', interests: ['Фото'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], gender: 'male' }, demo: true }
 ];
 
 async function api(path, opts = {}) {
@@ -150,18 +155,42 @@ function showProfileError(msg) {
   box.innerHTML = `<div class="error-box">⚠ ${msg}</div>`;
 }
 
+async function loginGuest() {
+  try {
+    const authData = await api('/api/guest-login', { method: 'POST' });
+    token = authData.token;
+    myId = authData.vk_id;
+    platform = 'guest';
+    startApp();
+  } catch (e) {
+    alert('Ошибка входа: ' + e.message);
+  }
+}
+
+async function loginVK() {
+  if (window.vkBridge) {
+    try {
+      await vkBridge.send('VKWebAppInit');
+      const params = new URLSearchParams(location.search);
+      const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify(Object.fromEntries(params)) });
+      token = authData.token;
+      myId = authData.vk_id;
+      platform = 'vk';
+      startApp();
+    } catch (e) {
+      alert('Ошибка VK: ' + e.message);
+    }
+  } else {
+    alert('VK Bridge не доступен. Используйте гостевой вход.');
+  }
+}
+
 async function startApp() {
   document.getElementById('landing').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
   try {
-    const initData = tg.initData || '';
-    const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData }) });
-    token = authData.token;
-    myId = authData.tg_id;
-
     const init2 = await api('/api/init', { method: 'POST' });
     me = init2.profile;
-
     if (!me) {
       showScreen('profile');
     } else {
@@ -169,7 +198,7 @@ async function startApp() {
       loadFeed();
     }
   } catch (e) {
-    tg.showAlert('Ошибка входа: ' + e.message);
+    alert('Ошибка: ' + e.message);
   }
 }
 
@@ -224,7 +253,8 @@ async function skipCard() {
   if (!cards.length) return;
   const card = cards[0];
   if (!card.demo) {
-    try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'skip' }) }); } catch (e) {}
+    const key = platform === 'telegram' ? 'to_tg_id' : 'to_vk_id';
+    try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ [key]: card.id || card.tg_id || card.vk_id, type: 'skip' }) }); } catch (e) {}
   }
   cards.shift();
   renderStack();
@@ -234,15 +264,18 @@ async function likeCard() {
   if (!cards.length) return;
   const card = cards[0];
   if (!card.demo) {
+    const key = platform === 'telegram' ? 'to_tg_id' : 'to_vk_id';
     try {
-      const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
+      const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ [key]: card.id || card.tg_id || card.vk_id, type: 'like' }) });
       if (r.isMatch) {
-        tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
-        tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу`, type: 'success' });
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        if (tg?.showPopup) tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу` });
+        else alert('💘 Взаимная симпатия с ' + card.profile.name + '!');
       }
     } catch (e) {}
   } else if (Math.random() < 0.5) {
-    tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу`, type: 'success' });
+    if (tg?.showPopup) tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу` });
+    else alert('💘 Взаимная симпатия с ' + card.profile.name + '!');
   }
   cards.shift();
   renderStack();
@@ -288,14 +321,16 @@ async function openChat(m) {
 async function loadMessages() {
   if (!currentChat) return;
   try {
-    const d = await api('/api/messages?with=' + currentChat.tg_id);
+    const chatId = currentChat.tg_id || currentChat.vk_id;
+    const d = await api('/api/messages?with=' + chatId);
     const msgs = d.messages || [];
     const c = document.getElementById('chat-messages');
-    c.innerHTML = msgs.length ? msgs.map(m =>
-      `<div class="message ${m.from_tg_id === myId ? 'sent' : 'received'}">${m.text}</div>`
-    ).join('') : '<div style="text-align:center;color:var(--text2);padding:40px;">Напишите первое сообщение 💬</div>';
+    c.innerHTML = msgs.length ? msgs.map(m => {
+      const fromId = m.from_tg_id || m.from_vk_id;
+      return `<div class="message ${fromId === myId ? 'sent' : 'received'}">${m.text}</div>`;
+    }).join('') : '<div style="text-align:center;color:var(--text2);padding:40px;">Напишите первое сообщение 💬</div>';
     c.scrollTop = c.scrollHeight;
-    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) });
+    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: chatId }) });
   } catch (e) {}
 }
 
@@ -304,12 +339,22 @@ async function sendMessage() {
   const text = input.value.trim();
   if (!text || !currentChat) return;
   try {
-    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
+    const chatId = currentChat.tg_id || currentChat.vk_id;
+    const key = platform === 'telegram' ? 'to_tg_id' : 'to_vk_id';
+    await api('/api/messages', { method: 'POST', body: JSON.stringify({ [key]: chatId, text }) });
     input.value = '';
+    hideKeyboard();
     loadMessages();
   } catch (e) {
-    tg.showAlert('Ошибка отправки: ' + e.message);
+    if (tg?.showAlert) tg.showAlert('Ошибка отправки: ' + e.message);
+    else alert('Ошибка: ' + e.message);
   }
+}
+
+function hideKeyboard() {
+  const input = document.getElementById('chat-input');
+  input.blur();
+  if (tg?.closeKeyboard) tg.closeKeyboard();
 }
 
 function renderProfile() {
@@ -347,19 +392,28 @@ async function saveProfile() {
   try {
     await api('/api/save-profile', { method: 'POST', body: JSON.stringify({ profile }) });
     me = profile;
-    tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
-    tg.showPopup({ title: '✓ Сохранено', text: 'Анкета обновлена', type: 'success' });
+    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    if (tg?.showPopup) tg.showPopup({ title: '✓ Сохранено', text: 'Анкета обновлена' });
+    else alert('Профиль сохранён!');
     showScreen('feed');
     loadFeed();
   } catch (e) {
     showProfileError('Ошибка сервера: ' + e.message);
-    tg.showAlert('Ошибка: ' + e.message);
   }
 }
 
 document.getElementById('chat-input').addEventListener('keypress', e => {
   if (e.key === 'Enter') sendMessage();
 });
+
+// Авто-определение платформы
+if (tg?.initData) {
+  platform = 'telegram';
+  startApp();
+} else if (window.vkBridge && location.search.includes('vk_app_id')) {
+  platform = 'vk';
+  loginVK();
+}
 </script>
 </body>
 </html>
