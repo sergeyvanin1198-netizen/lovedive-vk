@@ -206,9 +206,14 @@ function showScreen(name) {
 async function loadFeed() {
   try {
     const d = await api('/api/feed');
-    cards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : DEMO;
+    const realCards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
+    const demoCards = DEMO.map(c => ({ ...c, demo: true, profile: c.profile }));
+    cards = [...realCards, ...demoCards];
     renderStack();
-  } catch (e) { cards = DEMO; renderStack(); }
+  } catch (e) {
+    cards = DEMO.map(c => ({ ...c, demo: true, profile: c.profile }));
+    renderStack();
+  }
 }
 
 function renderStack() {
