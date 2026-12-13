@@ -10,16 +10,13 @@
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
   body { background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   
-  /* ИСПРАВЛЕНО: main теперь flex-контейнер */
   #app { display: none; flex-direction: column; height: 100%; }
   main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
   
-  /* ИСПРАВЛЕНО: .screen.active теперь flex, а не block */
   .screen { display: none; }
   .screen.active { display: flex; flex-direction: column; flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
   #feed.active { overflow: hidden; padding-bottom: 20px; }
   
-  /* ИСПРАВЛЕНО: card-stack теперь flex: 1 вместо height: 100% */
   .card-stack { position: relative; flex: 1; min-height: 400px; max-width: 400px; width: 100%; margin: 0 auto; }
   
   #landing { text-align: center; padding-top: 100px; }
@@ -46,7 +43,6 @@
   
   .empty-cards { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; color: var(--text2); padding: 40px; }
   .empty-cards .big { font-size: 48px; margin-bottom: 16px; }
-  .empty-cards button { margin-top: 16px; }
 
   .nav { display: flex; justify-content: space-around; background: var(--surface); padding: 15px; border-top: 1px solid var(--line); flex-shrink: 0; }
   .nav button { background: none; border: none; color: var(--text2); font-size: 14px; cursor: pointer; }
@@ -210,17 +206,13 @@ function showScreen(name) {
 }
 
 async function loadFeed() {
-  console.log('📥 loadFeed start');
   try {
     const d = await api('/api/feed');
-    console.log('📊 API response:', d);
     const realCards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
     const demoCards = DEMO.map(c => ({ ...c, demo: true }));
     cards = [...realCards, ...demoCards];
-    console.log('🃏 cards count:', cards.length);
     renderStack();
   } catch (e) {
-    console.error('❌ loadFeed error:', e);
     cards = DEMO.map(c => ({ ...c, demo: true }));
     renderStack();
   }
@@ -228,14 +220,9 @@ async function loadFeed() {
 
 function renderStack() {
   const stack = document.getElementById('stack');
-  if (!stack) { console.error('❌ #stack not found'); return; }
   stack.innerHTML = '';
   if (cards.length === 0) {
-    stack.innerHTML = `<div class="empty-cards">
-      <div class="big">🌙</div>
-      <div>Анкеты закончились</div>
-      <button class="btn btn-primary" onclick="loadFeed()">Обновить</button>
-    </div>`;
+    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились</div><button class="btn btn-primary" onclick="loadFeed()">Обновить</button></div>';
     return;
   }
   const card = cards[0];
@@ -254,7 +241,6 @@ function renderStack() {
     <button class="act-btn like" onclick="likeCard()">♡</button>
   </div>`;
   stack.appendChild(el);
-  console.log('✅ renderStack done, height:', stack.offsetHeight);
 }
 
 async function skipCard() {
