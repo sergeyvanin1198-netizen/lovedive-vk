@@ -22,6 +22,34 @@
   #landing h1 { font-size: 42px; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; color: transparent; margin-bottom: 20px; }
   .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
   .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
+
+  /* ===== STICKY ПАНЕЛЬ СОХРАНЕНИЯ СВЕРХУ ПРОФИЛЯ ===== */
+  .save-bar {
+    position: sticky;
+    top: -20px;
+    margin: -20px -20px 20px;
+    padding: 12px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .save-bar h2 { font-size: 18px; flex: 1; }
+  .save-bar .btn-save {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: none;
+    background: linear-gradient(90deg, #ff6b9d, #c44569);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .save-bar .btn-save:active { opacity: 0.7; }
+
   .card-stack { position: relative; height: 100%; max-width: 400px; margin: 0 auto; }
   .card { position: absolute; inset: 0; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
   .card img { width: 100%; height: 70%; object-fit: cover; }
@@ -53,6 +81,7 @@
   .chat-input input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); }
   .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
+  .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
 </style>
 </head>
 <body>
@@ -68,8 +97,14 @@
     <div id="feed" class="screen active">
       <div class="card-stack" id="stack"></div>
     </div>
+
     <div id="profile" class="screen">
-      <h2 style="margin-bottom:20px;">Мой профиль</h2>
+      <!-- STICKY ПАНЕЛЬ СОХРАНЕНИЯ СВЕРХУ -->
+      <div class="save-bar">
+        <h2>👤 Мой профиль</h2>
+        <button class="btn-save" onclick="saveProfile()">💾 Сохранить</button>
+      </div>
+
       <div id="profile-error"></div>
       <div class="stats">
         <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
@@ -94,8 +129,9 @@
         </select>
       </div>
       <div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
-      <button class="btn btn-primary" onclick="saveProfile()" style="width:100%;">💾 Сохранить</button>
+      <button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
     </div>
+
     <div id="matches" class="screen">
       <h2 style="margin-bottom:20px;">Пары</h2>
       <div id="matches-list"></div>
@@ -123,7 +159,6 @@ const tg = window.Telegram?.WebApp;
 if (tg) { 
   tg.ready(); 
   tg.expand();
-  console.log('Telegram WebApp ready, theme:', tg.colorScheme);
 }
 
 let token = null;
@@ -162,11 +197,6 @@ async function startApp() {
     const initData = tg?.initData || '';
     const initDataUnsafe = tg?.initDataUnsafe || null;
     
-    console.log('Auth attempt:', { 
-      hasInitData: !!initData, 
-      hasInitDataUnsafe: !!initDataUnsafe
-    });
-    
     const authData = await api('/api/auth', { 
       method: 'POST', 
       body: JSON.stringify({ initData, initDataUnsafe }) 
@@ -174,8 +204,6 @@ async function startApp() {
     
     token = authData.token;
     myId = authData.tg_id;
-    
-    console.log('✅ Auth success, tg_id:', myId);
     
     const init2 = await api('/api/init', { method: 'POST' });
     me = init2.profile;
@@ -187,7 +215,6 @@ async function startApp() {
       loadFeed();
     }
   } catch (e) {
-    console.error('❌ Auth error:', e);
     if (tg?.showAlert) {
       tg.showAlert('Ошибка входа: ' + e.message);
     } else {
@@ -261,19 +288,13 @@ async function likeCard() {
       const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
       if (r.isMatch) {
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) {
-          tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
-        } else {
-          alert('💘 Взаимная симпатия!');
-        }
+        if (tg?.showAlert) tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
+        else alert('💘 Взаимная симпатия!');
       }
     } catch (e) {}
   } else if (Math.random() < 0.5) {
-    if (tg?.showAlert) {
-      tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
-    } else {
-      alert('💘 Взаимная симпатия!');
-    }
+    if (tg?.showAlert) tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
+    else alert('💘 Взаимная симпатия!');
   }
   cards.shift();
   renderStack();
@@ -381,22 +402,32 @@ async function saveProfile() {
   };
   if (!profile.name || !profile.age || !profile.gender) {
     showProfileError('Заполните имя, возраст и пол');
+    if (tg?.showAlert) tg.showAlert('Заполните имя, возраст и пол');
     return;
   }
   try {
     await api('/api/save-profile', { method: 'POST', body: JSON.stringify({ profile }) });
     me = profile;
     if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    if (tg?.showAlert) {
-      tg.showAlert('✓ Анкета сохранена!');
-    } else {
-      alert('Профиль сохранён!');
-    }
+    if (tg?.showAlert) tg.showAlert('✓ Анкета сохранена!');
+    else alert('Профиль сохранён!');
     showScreen('feed');
     loadFeed();
   } catch (e) {
     showProfileError('Ошибка сервера: ' + e.message);
     if (tg?.showAlert) tg.showAlert('Ошибка: ' + e.message);
+  }
+}
+
+async function deleteProfile() {
+  if (!confirm('Удалить анкету?')) return;
+  try {
+    await api('/api/me', { method: 'DELETE' });
+    me = null;
+    if (tg?.showAlert) tg.showAlert('Анкета удалена');
+    renderProfile();
+  } catch (e) {
+    if (tg?.showAlert) tg.showAlert('Ошибка удаления: ' + e.message);
   }
 }
 
