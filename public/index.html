@@ -65,7 +65,6 @@
   .match-ava img { width: 100%; height: 100%; object-fit: cover; }
   .unread-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--pink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
 
-  /* ЧАТ С КНОПКОЙ НАЗАД */
   #chat.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
   .chat-header { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
   .chat-back-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg); color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -77,8 +76,7 @@
   .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex; flex-direction:column; gap: 8px; min-height: 0; -webkit-overflow-scrolling: touch; }
   
-  /* УЛУЧШЕННЫЕ СООБЩЕНИЯ С АВАТАРКАМИ */
-  .message-row { display: flex; gap: 8px; max-width: 85%; animation: msgIn 0.25s ease; }
+  .message-row { display: flex; gap: 8px; max-width: 85%; animation: msgIn 0.2s ease; }
   .message-row.sent { align-self: flex-end; flex-direction: row-reverse; }
   .message-row.received { align-self: flex-start; }
   .message-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
@@ -86,6 +84,7 @@
   .message-bubble { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-break: break-word; max-width: calc(100% - 40px); }
   .message-row.sent .message-bubble { background: var(--pink); color: #fff; border-bottom-right-radius: 6px; }
   .message-row.received .message-bubble { background: var(--surface); color: var(--text); border-bottom-left-radius: 6px; }
+  .message-row.pending .message-bubble { opacity: 0.6; }
   .message-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; }
   
   @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -166,13 +165,12 @@
       <div id="matches-list"></div>
     </div>
 
-    <!-- ЧАТ С КНОПКОЙ НАЗАД -->
     <div id="chat" class="screen">
       <div class="chat-header">
         <button class="chat-back-btn" onclick="closeChat()">←</button>
         <div class="chat-header-info">
           <div class="chat-header-name" id="chat-header-name">Собеседник</div>
-          <div class="chat-header-status">онлайн</div>
+          <div class="chat-header-status" id="chat-header-status">онлайн</div>
         </div>
       </div>
       <div class="chat-container">
@@ -198,7 +196,7 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
-let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = 0;
+let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = 0, pendingMsgs = [];
 
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
@@ -362,11 +360,12 @@ function renderMatches() {
   list.querySelectorAll('.match-item').forEach(el => { el.onclick = () => openChat(matches[+el.dataset.i]); });
 }
 
+// ⚡ БЫСТРЫЙ POLLING: 1 секунда вместо 2.5
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
     loadMessages();
-    chatPollingTimer = setInterval(() => loadMessages(), 2500);
+    chatPollingTimer = setInterval(() => loadMessages(), 1000);
   }
 }
 
@@ -377,7 +376,7 @@ function stopChatPolling() {
 function startUnreadPolling() {
   if (unreadPollingTimer) clearInterval(unreadPollingTimer);
   loadUnread();
-  unreadPollingTimer = setInterval(loadUnread, 4000);
+  unreadPollingTimer = setInterval(loadUnread, 3000);
 }
 
 async function loadUnread() {
@@ -396,6 +395,7 @@ async function loadUnread() {
 async function openChat(m) {
   currentChat = m;
   lastMsgCount = 0;
+  pendingMsgs = [];
   const p = m.profile || {};
   document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
   showScreen('chat');
@@ -409,17 +409,72 @@ function closeChat() {
   showScreen('matches');
 }
 
+// ⚡ ОПТИМИСТИЧНОЕ ОБНОВЛЕНИЕ: сразу показываем своё сообщение
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || !currentChat) return;
+  
+  const tempId = 'temp_' + Date.now();
+  const now = new Date().toISOString();
+  const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const myPhoto = (me?.photos && me.photos[0]) || '';
+  
+  // Сразу добавляем в UI (оптимистично)
+  const c = document.getElementById('chat-messages');
+  const pendingHtml = `<div class="message-row sent pending" id="msg-${tempId}">
+    <div class="message-ava">${myPhoto ? `<img src="${myPhoto}">` : '👤'}</div>
+    <div class="message-bubble">
+      <div>${escapeHtml(text)}</div>
+      <div class="message-time">${time} · отправляется...</div>
+    </div>
+  </div>`;
+  
+  // Убираем "пусто" если есть
+  if (c.querySelector('.chat-empty')) c.innerHTML = '';
+  c.insertAdjacentHTML('beforeend', pendingHtml);
+  c.scrollTop = c.scrollHeight;
+  
+  input.value = '';
+  input.focus();
+  
+  // Отправляем на сервер
+  try {
+    console.log('📤 Отправка:', text, '→', currentChat.tg_id);
+    const result = await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
+    console.log('✅ Сообщение отправлено:', result);
+    
+    // Убираем pending и форсируем перезагрузку
+    const pendingEl = document.getElementById('msg-' + tempId);
+    if (pendingEl) pendingEl.remove();
+    lastMsgCount = 0;
+    await loadMessages();
+    
+    // Вибрация при успешной отправке
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  } catch (e) { 
+    console.error('❌ sendMessage error:', e);
+    // Помечаем как ошибку
+    const pendingEl = document.getElementById('msg-' + tempId);
+    if (pendingEl) {
+      pendingEl.querySelector('.message-time').textContent = time + ' · ошибка отправки';
+      pendingEl.style.opacity = '0.5';
+    }
+    if (tg?.showAlert) tg.showAlert('Ошибка отправки: ' + e.message); 
+  }
+}
+
 async function loadMessages() {
   if (!currentChat) return;
   const c = document.getElementById('chat-messages');
-  if (!c) { console.error('❌ #chat-messages not found'); return; }
+  if (!c) return;
   
   try {
     const d = await api('/api/messages?with=' + currentChat.tg_id);
     const msgs = d.messages || [];
-    console.log('📨 Messages loaded:', msgs.length, 'for tg_id:', currentChat.tg_id);
+    console.log('📨 Messages:', msgs.length, 'from tg_id:', currentChat.tg_id);
     
-    if (msgs.length === 0) {
+    if (msgs.length === 0 && pendingMsgs.length === 0) {
       c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
       lastMsgCount = 0;
       return;
@@ -438,7 +493,7 @@ async function loadMessages() {
           <div class="message-ava">${ava}</div>
           <div class="message-bubble">
             <div>${escapeHtml(m.text)}</div>
-            <div class="message-time">${time}</div>
+            <div class="message-time">${time}${isMine ? ' ✓' : ''}</div>
           </div>
         </div>`;
       }).join('');
@@ -446,37 +501,21 @@ async function loadMessages() {
       lastMsgCount = msgs.length;
       c.scrollTop = c.scrollHeight;
       console.log('✅ Rendered', msgs.length, 'messages. myId:', myId);
+      
+      // Уведомление о новом сообщении от собеседника
+      if (tg?.HapticFeedback && msgs.some(m => m.from_tg_id !== myId)) {
+        tg.HapticFeedback.notificationOccurred('success');
+      }
     }
     
     await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) }).catch(()=>{});
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
-    if (e.message.includes('Not a match')) {
-      c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Этот чат недоступен.<br>Возможно, пара была удалена.</div>';
-    } else if (lastMsgCount === 0) {
-      c.innerHTML = `<div class="chat-error"><div class="big">⚠️</div>Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
-    }
   }
 }
 
 function escapeHtml(s) {
   return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-async function sendMessage() {
-  const input = document.getElementById('chat-input');
-  const text = input.value.trim();
-  if (!text || !currentChat) return;
-  try {
-    console.log('📤 Отправка:', text, '→', currentChat.tg_id);
-    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
-    input.value = '';
-    lastMsgCount = 0;
-    await loadMessages();
-  } catch (e) { 
-    console.error('❌ sendMessage error:', e);
-    if (tg?.showAlert) tg.showAlert('Ошибка: ' + e.message); 
-  }
 }
 
 function renderPhotos() {
