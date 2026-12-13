@@ -78,11 +78,13 @@
   .chat-input input { flex: 1; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
   .chat-input input:focus { border-color: var(--pink); }
   .chat-input button { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; font-size: 18px; }
-  .chat-error, .chat-empty, .chat-loading { text-align: center; padding: 40px 20px; color: var(--text2); }
-  .chat-error .big, .chat-empty .big, .chat-loading .big { font-size: 40px; margin-bottom: 12px; }
-  .chat-loading .spinner { display: inline-block; width: 30px; height: 30px; border: 3px solid var(--line); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
+  .chat-error, .chat-empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .chat-error .big, .chat-empty .big { font-size: 40px; margin-bottom: 12px; }
+  .chat-loading { text-align: center; padding: 40px 20px; color: var(--text2); display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+  .chat-loading .spinner { width: 36px; height: 36px; border: 3px solid var(--line); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .chat-loading .retry-btn { margin-top: 16px; padding: 10px 20px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
+  .chat-loading .retry-btn { margin-top: 16px; padding: 10px 24px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
+  .chat-loading .retry-btn:hover { background: var(--pink); border-color: var(--pink); }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
   .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
   .phgrid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -167,15 +169,20 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
-let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = -1, lastMaxMsgId = 0, isLoadingMessages = false;
+let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = -1, lastMaxMsgId = 0;
 
-async function api(path, opts = {}) {
+async function api(path, opts = {}, timeoutMs = 8000) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
-  const r = await fetch(path, opts);
-  const txt = await r.text();
-  let d = {}; try { d = JSON.parse(txt); } catch (e) {}
-  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-  return d;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  opts.signal = controller.signal;
+  try {
+    const r = await fetch(path, opts);
+    const txt = await r.text();
+    let d = {}; try { d = JSON.parse(txt); } catch (e) {}
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    return d;
+  } finally { clearTimeout(timer); }
 }
 
 function showProfileError(msg) {
@@ -332,7 +339,7 @@ function renderMatches() {
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
-    chatPollingTimer = setInterval(() => loadMessages(), 1500);
+    chatPollingTimer = setInterval(() => loadMessages(false), 500);
   }
 }
 
@@ -359,35 +366,32 @@ async function loadUnread() {
   } catch (e) {}
 }
 
-// 🔧 ИСПРАВЛЕННАЯ ФУНКЦИЯ ОТКРЫТИЯ ЧАТА
+function showLoading() {
+  const c = document.getElementById('chat-messages');
+  c.innerHTML = `<div class="chat-loading">
+    <div class="spinner"></div>
+    <div>Загрузка сообщений...</div>
+    <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
+  </div>`;
+}
+
+window.retryLoadMessages = function() {
+  console.log('🔄 Retry');
+  lastMsgCount = -1;
+  lastMaxMsgId = 0;
+  loadMessages(true);
+};
+
 async function openChat(m) {
   currentChat = m;
   lastMsgCount = -1;
   lastMaxMsgId = 0;
-  isLoadingMessages = false;
   const p = m.profile || {};
   document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
-  
-  // 🔧 СРАЗУ показываем индикатор загрузки с таймаутом
-  const c = document.getElementById('chat-messages');
-  c.innerHTML = `
-    <div class="chat-loading">
-      <div class="spinner"></div>
-      <div>Загрузка сообщений...</div>
-      <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
-    </div>`;
-  
+  showLoading();
   showScreen('chat');
-  await loadMessages();
+  await loadMessages(true);
   startChatPolling();
-}
-
-// 🔧 Кнопка "Повторить" если загрузка зависла
-function retryLoadMessages() {
-  lastMsgCount = -1;
-  lastMaxMsgId = 0;
-  isLoadingMessages = false;
-  loadMessages();
 }
 
 function closeChat() {
@@ -400,15 +404,11 @@ async function sendMessage() {
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if (!text || !currentChat) return;
-  
   const tempId = 'temp_' + Date.now();
   const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const myPhoto = (me?.photos && me.photos[0]) || '';
-  
   const c = document.getElementById('chat-messages');
-  // Убираем "Загрузку" если она ещё висит
-  if (c.querySelector('.chat-loading')) c.innerHTML = '';
-  
+  if (c.querySelector('.chat-loading') || c.querySelector('.chat-error') || c.querySelector('.chat-empty')) c.innerHTML = '';
   c.insertAdjacentHTML('beforeend', `<div class="message-row sent pending" id="msg-${tempId}">
     <div class="message-ava">${myPhoto ? `<img src="${myPhoto}">` : '👤'}</div>
     <div class="message-bubble">
@@ -418,51 +418,38 @@ async function sendMessage() {
   </div>`);
   c.scrollTop = c.scrollHeight;
   input.value = '';
-  
   try {
     console.log('📤 Отправка:', text, '→', currentChat.tg_id);
     await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     const pendingEl = document.getElementById('msg-' + tempId);
     if (pendingEl) pendingEl.remove();
     lastMsgCount = -1;
-    await loadMessages();
+    await loadMessages(true);
     if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-  } catch (e) { 
+  } catch (e) {
     console.error('❌ sendMessage error:', e);
     const pendingEl = document.getElementById('msg-' + tempId);
-    if (pendingEl) {
-      pendingEl.querySelector('.message-time').textContent = time + ' · ошибка';
-      pendingEl.style.opacity = '0.5';
-    }
-    if (tg?.showAlert) tg.showAlert('Ошибка отправки: ' + e.message); 
+    if (pendingEl) { pendingEl.querySelector('.message-time').textContent = time + ' · ошибка'; pendingEl.style.opacity = '0.5'; }
+    if (tg?.showAlert) tg.showAlert('Ошибка отправки: ' + e.message);
   }
 }
 
-// 🔧 ПОЛНОСТЬЮ ПЕРЕПИСАННАЯ ФУНКЦИЯ ЗАГРУЗКИ СООБЩЕНИЙ
-async function loadMessages() {
+async function loadMessages(forceReload = false) {
   if (!currentChat) return;
-  if (isLoadingMessages) return; // защита от параллельных запросов
-  isLoadingMessages = true;
-  
   const c = document.getElementById('chat-messages');
-  if (!c) { isLoadingMessages = false; return; }
-  
+  if (!c) return;
+  if (forceReload) { lastMsgCount = -1; lastMaxMsgId = 0; }
   try {
-    // Первый раз грузим всё, потом — только новые
-    const url = lastMsgCount === -1 
-      ? '/api/messages?with=' + currentChat.tg_id 
+    const url = lastMsgCount === -1
+      ? '/api/messages?with=' + currentChat.tg_id
       : '/api/messages/updates?with=' + currentChat.tg_id + '&after=' + lastMaxMsgId;
-    
-    const d = await api(url);
+    console.log('📨 Запрос:', url);
+    const d = await api(url, {}, 8000);
     const msgs = d.messages || [];
-    
-    console.log('📨 loadMessages: msgs=', msgs.length, 'lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
-    
+    console.log('📨 Получено:', msgs.length);
     const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
     const myPhoto = (me?.photos && me.photos[0]) || '';
-    
     if (lastMsgCount === -1) {
-      // Первая загрузка — рендерим всё или показываем "пусто"
       if (msgs.length === 0) {
         c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
       } else {
@@ -470,37 +457,28 @@ async function loadMessages() {
         c.scrollTop = c.scrollHeight;
       }
       lastMsgCount = msgs.length;
-      if (msgs.length > 0) {
-        lastMaxMsgId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-      }
+      if (msgs.length > 0) lastMaxMsgId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
     } else {
-      // Последующие — только новые
       if (msgs.length > 0) {
         const html = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
         c.insertAdjacentHTML('beforeend', html);
         lastMsgCount += msgs.length;
         const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
         if (maxId > lastMaxMsgId) lastMaxMsgId = maxId;
-        
         const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
         if (wasAtBottom) c.scrollTop = c.scrollHeight;
-        
         const hasNewFromPartner = msgs.some(m => Number(m.from_tg_id) !== myId);
-        if (hasNewFromPartner && tg?.HapticFeedback) {
-          tg.HapticFeedback.notificationOccurred('success');
-        }
+        if (hasNewFromPartner && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       }
     }
-    
-    console.log('✅ Загружено. lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
+    console.log('✅ lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
-    // 🔧 Если первая загрузка упала — показываем ошибку с кнопкой повтора
     if (lastMsgCount === -1) {
       let msg = e.message || 'Неизвестная ошибка';
       if (msg.includes('Not a match')) {
-        c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.<br>Возможно, пара удалена.</div>';
-      } else if (msg.includes('Failed to fetch') || msg.includes('timeout')) {
+        c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.</div>';
+      } else if (msg.includes('Failed to fetch') || msg.includes('timeout') || msg.includes('abort')) {
         c.innerHTML = `<div class="chat-loading">
           <div class="big">⏳</div>
           <div>Сервер просыпается...<br>Подождите 10-20 секунд</div>
@@ -509,14 +487,12 @@ async function loadMessages() {
       } else {
         c.innerHTML = `<div class="chat-error">
           <div class="big">⚠️</div>
-          <div>Ошибка загрузки:<br>${escapeHtml(msg)}</div>
+          <div>Ошибка:<br>${escapeHtml(msg)}</div>
           <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
         </div>`;
       }
-      lastMsgCount = 0; // чтобы не зависло навсегда
+      lastMsgCount = 0;
     }
-  } finally {
-    isLoadingMessages = false;
   }
 }
 
@@ -524,8 +500,8 @@ function renderMessage(m, myPhoto, chatPartnerPhoto) {
   const fromId = Number(m.from_tg_id);
   const isMine = fromId === myId;
   const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const ava = isMine 
-    ? (myPhoto ? `<img src="${myPhoto}">` : '👤') 
+  const ava = isMine
+    ? (myPhoto ? `<img src="${myPhoto}">` : '👤')
     : (chatPartnerPhoto ? `<img src="${chatPartnerPhoto}">` : '💫');
   return `<div class="message-row ${isMine ? 'sent' : 'received'}">
     <div class="message-ava">${ava}</div>
@@ -597,7 +573,7 @@ document.getElementById('chat-input').addEventListener('keypress', e => { if (e.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && currentChat) {
     lastMsgCount = -1;
-    loadMessages();
+    loadMessages(true);
   }
 });
 </script>
