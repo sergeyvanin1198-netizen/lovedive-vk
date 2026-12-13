@@ -12,7 +12,7 @@
     --text: var(--tg-theme-text-color, #fff);
     --text2: var(--tg-theme-hint-color, #a0a0a0);
     --pink: #ff6b9d;
-    --line: var(--tg-theme-hint-color, rgba(255,255,255,0.1));
+    --line: rgba(255,255,255,0.1);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
   body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -53,7 +53,6 @@
   .chat-input input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); }
   .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
-  .loading { text-align: center; padding: 40px; color: var(--text2); }
 </style>
 </head>
 <body>
@@ -62,7 +61,6 @@
   <h1>💘 LoveDive</h1>
   <p style="color: var(--text2); margin-bottom: 40px;">Найди свою половинку</p>
   <button class="btn btn-primary" onclick="startApp()">Начать</button>
-  <div id="loading-msg" class="loading" style="display:none;">Подключение...</div>
 </div>
 
 <div id="app" style="display:none; flex-direction:column; height:100%;">
@@ -161,17 +159,14 @@ async function startApp() {
   document.getElementById('app').style.display = 'flex';
   
   try {
-    // Получаем initData и initDataUnsafe из Telegram
     const initData = tg?.initData || '';
     const initDataUnsafe = tg?.initDataUnsafe || null;
     
     console.log('Auth attempt:', { 
       hasInitData: !!initData, 
-      hasInitDataUnsafe: !!initDataUnsafe,
-      initDataLength: initData.length 
+      hasInitDataUnsafe: !!initDataUnsafe
     });
     
-    // Отправляем оба параметра на сервер
     const authData = await api('/api/auth', { 
       method: 'POST', 
       body: JSON.stringify({ initData, initDataUnsafe }) 
@@ -266,13 +261,19 @@ async function likeCard() {
       const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
       if (r.isMatch) {
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showPopup) tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу` });
-        else alert('💘 Взаимная симпатия!');
+        if (tg?.showAlert) {
+          tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
+        } else {
+          alert('💘 Взаимная симпатия!');
+        }
       }
     } catch (e) {}
   } else if (Math.random() < 0.5) {
-    if (tg?.showPopup) tg.showPopup({ title: '💘 Взаимная симпатия!', text: `Вы и ${card.profile.name} понравились друг другу` });
-    else alert('💘 Взаимная симпатия!');
+    if (tg?.showAlert) {
+      tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
+    } else {
+      alert('💘 Взаимная симпатия!');
+    }
   }
   cards.shift();
   renderStack();
@@ -386,12 +387,16 @@ async function saveProfile() {
     await api('/api/save-profile', { method: 'POST', body: JSON.stringify({ profile }) });
     me = profile;
     if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-    if (tg?.showPopup) tg.showPopup({ title: '✓ Сохранено', text: 'Анкета обновлена' });
-    else alert('Профиль сохранён!');
+    if (tg?.showAlert) {
+      tg.showAlert('✓ Анкета сохранена!');
+    } else {
+      alert('Профиль сохранён!');
+    }
     showScreen('feed');
     loadFeed();
   } catch (e) {
     showProfileError('Ошибка сервера: ' + e.message);
+    if (tg?.showAlert) tg.showAlert('Ошибка: ' + e.message);
   }
 }
 
