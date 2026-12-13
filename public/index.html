@@ -6,576 +6,197 @@
 <title>LoveDive</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root { --bg: var(--tg-theme-bg-color, #0f0f0f); --surface: var(--tg-theme-secondary-bg-color, #1a1a1a); --text: var(--tg-theme-text-color, #fff); --text2: var(--tg-theme-hint-color, #a0a0a0); --pink: #ff6b9d; --line: rgba(255,255,255,0.1); }
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
-  body { background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  #app { display: none; flex-direction: column; height: 100%; }
-  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; min-height: 0; }
-  .screen { display: none; }
-  .screen.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
-  .screen.scrollable { overflow-y: auto; padding: 20px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
-  #feed.active { overflow: hidden; padding-bottom: 0; }
-  #chat.active { overflow: hidden; padding: 0; }
-  .card-stack { position: relative; flex: 1; min-height: 400px; max-width: 400px; width: 100%; margin: 0 auto; }
-  #landing { text-align: center; padding-top: 100px; }
-  #landing h1 { font-size: 42px; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; color: transparent; margin-bottom: 20px; }
-  .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
-  .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
-  .save-bar { position: sticky; top: 0; margin: -20px -20px 20px; padding: 12px 20px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 10; display: flex; align-items: center; gap: 12px; }
-  .save-bar h2 { font-size: 18px; flex: 1; }
-  .save-bar .btn-save { padding: 10px 20px; border-radius: 20px; border: none; background: linear-gradient(90deg, #ff6b9d, #c44569); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .card { position: absolute; inset: 0; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-  .card img { width: 100%; height: 70%; object-fit: cover; }
-  .card-info { padding: 20px; }
-  .card-info h2 { font-size: 28px; margin-bottom: 5px; }
-  .card-info .meta { color: var(--text2); font-size: 14px; margin-bottom: 10px; }
-  .card-info .bio { font-size: 14px; line-height: 1.4; margin-bottom: 12px; }
-  .card-info .interests { display: flex; flex-wrap: wrap; gap: 6px; }
-  .card-info .interests span { background: rgba(255,107,157,0.15); color: var(--pink); padding: 4px 10px; border-radius: 12px; font-size: 12px; }
-  .actions { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; gap: 20px; z-index: 5; }
-  .act-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-  .act-btn.skip { background: #ff4757; }
-  .act-btn.like { background: #2ed573; }
-  .empty-cards { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; color: var(--text2); padding: 40px; }
-  .empty-cards .big { font-size: 48px; margin-bottom: 16px; }
-  .nav { display: flex; justify-content: space-around; background: var(--surface); padding: 15px; border-top: 1px solid var(--line); flex-shrink: 0; }
-  .nav button { background: none; border: none; color: var(--text2); font-size: 14px; cursor: pointer; position: relative; }
-  .nav button.active { color: var(--pink); font-weight: bold; }
-  .nav-badge { position: absolute; top: -4px; right: -4px; background: var(--pink); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; min-width: 18px; text-align: center; }
-  .form-group { margin-bottom: 15px; }
-  .form-group label { display: block; color: var(--text2); margin-bottom: 5px; font-size: 14px; }
-  .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font-size: 15px; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-  .stat-box { background: var(--surface); border-radius: 12px; padding: 12px; text-align: center; }
-  .stat-box b { display: block; font-size: 22px; color: var(--pink); }
-  .stat-box span { font-size: 11px; color: var(--text2); }
-  .match-item { background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; position: relative; }
-  .match-ava { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--bg); display:flex;align-items:center;justify-content:center;font-size:24px; }
-  .match-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .unread-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--pink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
-  #chat.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-  .chat-header { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .chat-back-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg); color: var(--text); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .chat-back-btn:active { background: var(--line); }
-  .chat-header-info { flex: 1; }
-  .chat-header-name { font-size: 16px; font-weight: 600; color: var(--text); }
-  .chat-header-status { font-size: 12px; color: var(--text2); }
-  .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-  .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex; flex-direction:column; gap: 8px; min-height: 0; -webkit-overflow-scrolling: touch; background: var(--bg); }
-  .message-row { display: flex; gap: 8px; max-width: 85%; animation: msgIn 0.2s ease; margin: 4px 0; }
-  .message-row.sent { align-self: flex-end; flex-direction: row-reverse; }
-  .message-row.received { align-self: flex-start; }
-  .message-ava { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
-  .message-ava img { width: 100%; height: 100%; object-fit: cover; }
-  .message-bubble { padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-break: break-word; max-width: calc(100% - 40px); }
-  .message-row.sent .message-bubble { background: var(--pink); color: #fff; border-bottom-right-radius: 6px; }
-  .message-row.received .message-bubble { background: var(--surface); color: var(--text); border-bottom-left-radius: 6px; border: 1px solid var(--line); }
-  .message-row.pending .message-bubble { opacity: 0.6; }
-  .message-time { font-size: 10px; opacity: 0.7; margin-top: 4px; text-align: right; display: block; }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .chat-input-wrap { flex-shrink: 0; padding: 10px; background: var(--surface); border-top: 1px solid var(--line); }
-  .chat-input { display: flex; gap: 8px; align-items: center; }
-  .chat-input input { flex: 1; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
-  .chat-input input:focus { border-color: var(--pink); }
-  .chat-input button { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; font-size: 18px; }
-  .chat-error, .chat-empty { text-align: center; padding: 40px 20px; color: var(--text2); }
-  .chat-error .big, .chat-empty .big { font-size: 40px; margin-bottom: 12px; }
-  .chat-loading { text-align: center; padding: 40px 20px; color: var(--text2); display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
-  .chat-loading .spinner { width: 36px; height: 36px; border: 3px solid var(--line); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 14px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .chat-loading .retry-btn { margin-top: 16px; padding: 10px 24px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
-  .chat-loading .retry-btn:hover { background: var(--pink); border-color: var(--pink); }
-  .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
-  .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
-  .phgrid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  .phitem { position: relative; width: 90px; height: 90px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
-  .phitem img { width: 100%; height: 100%; object-fit: cover; }
-  .phitem button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.7); color: #fff; cursor: pointer; font-size: 12px; }
-  .phadd { width: 90px; height: 90px; border-radius: 12px; border: 2px dashed var(--line); background: var(--surface); color: var(--text2); font-size: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .match-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.3s; }
-  .match-modal .box { background: var(--surface); border-radius: 24px; padding: 32px 24px; max-width: 340px; width: 100%; text-align: center; animation: pop 0.4s; }
-  .match-modal .avas { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
-  .match-modal .ava { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; border: 3px solid var(--pink); background: var(--bg); display:flex;align-items:center;justify-content:center;font-size:32px; }
-  .match-modal .ava img { width: 100%; height: 100%; object-fit: cover; }
-  .match-modal .title { font-size: 26px; font-weight: 700; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 8px; }
-  .match-modal .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 20px; }
-  .match-modal .btns { display: flex; flex-direction: column; gap: 10px; }
-  .match-modal .btn-chat { padding: 14px; border-radius: 12px; border: none; background: linear-gradient(90deg, #ff6b9d, #c44569); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .match-modal .btn-later { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 15px; cursor: pointer; }
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+:root{--bg:var(--tg-theme-bg-color,#0f0f0f);--surface:var(--tg-theme-secondary-bg-color,#1a1a1a);--text:var(--tg-theme-text-color,#fff);--text2:var(--tg-theme-hint-color,#a0a0a0);--pink:#ff6b9d;--line:rgba(255,255,255,.1)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#app{display:none;flex-direction:column;height:100%}
+main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;min-height:0}
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0}
+.screen.scrollable{overflow-y:auto;padding:20px;padding-bottom:100px;-webkit-overflow-scrolling:touch}
+#feed.active{overflow:hidden;padding-bottom:0}
+#chat.active{overflow:hidden;padding:0}
+.card-stack{position:relative;flex:1;min-height:400px;max-width:400px;width:100%;margin:0 auto}
+#landing{text-align:center;padding-top:100px}
+#landing h1{font-size:42px;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;color:transparent;margin-bottom:20px}
+.btn{padding:15px 30px;border-radius:25px;border:none;font-size:16px;font-weight:600;cursor:pointer;margin:10px;color:#fff}
+.btn-primary{background:linear-gradient(90deg,#ff6b9d,#c44569)}
+.save-bar{position:sticky;top:0;margin:-20px -20px 20px;padding:12px 20px;background:var(--bg);border-bottom:1px solid var(--line);z-index:10;display:flex;align-items:center;gap:12px}
+.save-bar h2{font-size:18px;flex:1}
+.save-bar .btn-save{padding:10px 20px;border-radius:20px;border:none;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.card{position:absolute;inset:0;background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.card img{width:100%;height:70%;object-fit:cover}
+.card-info{padding:20px}
+.card-info h2{font-size:28px;margin-bottom:5px}
+.card-info .meta{color:var(--text2);font-size:14px;margin-bottom:10px}
+.card-info .bio{font-size:14px;line-height:1.4;margin-bottom:12px}
+.card-info .interests{display:flex;flex-wrap:wrap;gap:6px}
+.card-info .interests span{background:rgba(255,107,157,.15);color:var(--pink);padding:4px 10px;border-radius:12px;font-size:12px}
+.actions{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:20px;z-index:5}
+.act-btn{width:60px;height:60px;border-radius:50%;border:none;font-size:24px;cursor:pointer;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.act-btn.skip{background:#ff4757}
+.act-btn.like{background:#2ed573}
+.empty-cards{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;color:var(--text2);padding:40px}
+.empty-cards .big{font-size:48px;margin-bottom:16px}
+.nav{display:flex;justify-content:space-around;background:var(--surface);padding:15px;border-top:1px solid var(--line);flex-shrink:0}
+.nav button{background:none;border:none;color:var(--text2);font-size:14px;cursor:pointer;position:relative}
+.nav button.active{color:var(--pink);font-weight:bold}
+.nav-badge{position:absolute;top:-4px;right:-4px;background:var(--pink);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+.form-group{margin-bottom:15px}
+.form-group label{display:block;color:var(--text2);margin-bottom:5px;font-size:14px}
+.form-group input,.form-group textarea,.form-group select{width:100%;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.stat-box{background:var(--surface);border-radius:12px;padding:12px;text-align:center}
+.stat-box b{display:block;font-size:22px;color:var(--pink)}
+.stat-box span{font-size:11px;color:var(--text2)}
+.match-item{background:var(--surface);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;cursor:pointer;position:relative}
+.match-ava{width:56px;height:56px;border-radius:50%;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:24px}
+.match-ava img{width:100%;height:100%;object-fit:cover}
+.unread-badge{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:var(--pink);color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px}
+#chat.active{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.chat-header{flex-shrink:0;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.chat-back-btn{width:40px;height:40px;border-radius:50%;border:none;background:var(--bg);color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.chat-back-btn:active{background:var(--line)}
+.chat-header-info{flex:1}
+.chat-header-name{font-size:16px;font-weight:600;color:var(--text)}
+.chat-header-status{font-size:12px;color:var(--text2)}
+.chat-container{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.message-row{display:flex;gap:8px;max-width:85%;animation:msgIn .2s ease;margin:4px 0}
+.message-row.sent{align-self:flex-end;flex-direction:row-reverse}
+.message-row.received{align-self:flex-start}
+.message-ava{width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.message-ava img{width:100%;height:100%;object-fit:cover}
+.message-bubble{padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.4;word-break:break-word;max-width:calc(100% - 40px)}
+.message-row.sent .message-bubble{background:var(--pink);color:#fff;border-bottom-right-radius:6px}
+.message-row.received .message-bubble{background:var(--surface);color:var(--text);border-bottom-left-radius:6px;border:1px solid var(--line)}
+.message-row.pending .message-bubble{opacity:.6}
+.message-time{font-size:10px;opacity:.7;margin-top:4px;text-align:right;display:block}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chat-input-wrap{flex-shrink:0;padding:10px;background:var(--surface);border-top:1px solid var(--line)}
+.chat-input{display:flex;gap:8px;align-items:center}
+.chat-input input{flex:1;padding:12px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:15px;outline:none}
+.chat-input input:focus{border-color:var(--pink)}
+.chat-input button{width:44px;height:44px;border-radius:50%;border:none;background:var(--pink);color:#fff;cursor:pointer;flex-shrink:0;font-size:18px}
+.chat-error,.chat-empty{text-align:center;padding:40px 20px;color:var(--text2)}
+.chat-error .big,.chat-empty .big{font-size:40px;margin-bottom:12px}
+.chat-loading{text-align:center;padding:40px 20px;color:var(--text2);display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+.chat-loading .spinner{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--pink);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chat-loading .retry-btn{margin-top:16px;padding:10px 24px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:14px;cursor:pointer}
+.chat-loading .retry-btn:hover{background:var(--pink);border-color:var(--pink)}
+.error-box{background:rgba(255,71,87,.15);border:1px solid #ff4757;color:#ff4757;padding:12px;border-radius:10px;margin:10px 0;font-size:14px}
+.btn-danger{width:100%;padding:14px;border:1px solid #ff4757;border-radius:12px;background:transparent;color:#ff4757;font-size:15px;cursor:pointer;margin-top:20px}
+.phgrid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.phitem{position:relative;width:90px;height:90px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.phitem img{width:100%;height:100%;object-fit:cover}
+.phitem button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:12px}
+.phadd{width:90px;height:90px;border-radius:12px;border:2px dashed var(--line);background:var(--surface);color:var(--text2);font-size:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.match-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .3s}
+.match-modal .box{background:var(--surface);border-radius:24px;padding:32px 24px;max-width:340px;width:100%;text-align:center;animation:pop .4s}
+.match-modal .avas{display:flex;justify-content:center;gap:12px;margin-bottom:20px}
+.match-modal .ava{width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid var(--pink);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:32px}
+.match-modal .ava img{width:100%;height:100%;object-fit:cover}
+.match-modal .title{font-size:26px;font-weight:700;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px}
+.match-modal .subtitle{color:var(--text2);font-size:14px;margin-bottom:20px}
+.match-modal .btns{display:flex;flex-direction:column;gap:10px}
+.match-modal .btn-chat{padding:14px;border-radius:12px;border:none;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.match-modal .btn-later{padding:14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:15px;cursor:pointer}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
 </style>
 </head>
 <body>
-
 <div id="landing" class="screen active">
-  <h1>💘 LoveDive</h1>
-  <p style="color: var(--text2); margin-bottom: 40px;">Найди свою половинку в Telegram</p>
-  <button class="btn btn-primary" onclick="startApp()">Начать</button>
+<h1>💘 LoveDive</h1>
+<p style="color:var(--text2);margin-bottom:40px">Найди свою половинку в Telegram</p>
+<button class="btn btn-primary" onclick="startApp()">Начать</button>
 </div>
-
 <div id="app">
-  <main>
-    <div id="feed" class="screen active"><div class="card-stack" id="stack"></div></div>
-    <div id="profile" class="screen scrollable">
-      <div class="save-bar"><h2>👤 Мой профиль</h2><button class="btn-save" onclick="saveProfile()">💾 Сохранить</button></div>
-      <div id="profile-error"></div>
-      <div class="form-group"><label>Фото (до 6)</label><div class="phgrid" id="p-photos"></div><input type="file" id="phfile" accept="image/*" style="display:none"></div>
-      <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
-      <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
-      <div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
-      <div class="form-group"><label>Ваш пол</label><select id="p-gender"><option value="">Выберите</option><option value="female">Девушка</option><option value="male">Парень</option></select></div>
-      <div class="form-group"><label>Кого ищем</label><select id="p-looking"><option value="all">Всех</option><option value="female">Девушек</option><option value="male">Парней</option></select></div>
-      <div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
-      <button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
-    </div>
-    <div id="matches" class="screen scrollable">
-      <h2 style="margin-bottom:20px;">Пары</h2>
-      <div class="stats">
-        <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
-        <div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
-        <div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
-      </div>
-      <div id="matches-list"></div>
-    </div>
-    <div id="chat" class="screen">
-      <div class="chat-header">
-        <button class="chat-back-btn" onclick="closeChat()">←</button>
-        <div class="chat-header-info">
-          <div class="chat-header-name" id="chat-header-name">Собеседник</div>
-          <div class="chat-header-status">онлайн</div>
-        </div>
-      </div>
-      <div class="chat-container">
-        <div class="chat-messages" id="chat-messages"></div>
-        <div class="chat-input-wrap">
-          <div class="chat-input">
-            <input id="chat-input" placeholder="Сообщение..." inputmode="text" autocomplete="off">
-            <button onclick="sendMessage()" title="Отправить">➤</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-  <nav class="nav">
-    <button onclick="showScreen('feed')" id="nav-feed" class="active">Анкеты</button>
-    <button onclick="showScreen('matches')" id="nav-matches">Пары<span class="nav-badge" id="unread-badge" style="display:none">0</span></button>
-    <button onclick="showScreen('profile')" id="nav-profile">Профиль</button>
-  </nav>
+<main>
+<div id="feed" class="screen active"><div class="card-stack" id="stack"></div></div>
+<div id="profile" class="screen scrollable">
+<div class="save-bar"><h2>👤 Мой профиль</h2><button class="btn-save" onclick="saveProfile()">💾 Сохранить</button></div>
+<div id="profile-error"></div>
+<div class="form-group"><label>Фото (до 6)</label><div class="phgrid" id="p-photos"></div><input type="file" id="phfile" accept="image/*" style="display:none"></div>
+<div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
+<div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
+<div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
+<div class="form-group"><label>Ваш пол</label><select id="p-gender"><option value="">Выберите</option><option value="female">Девушка</option><option value="male">Парень</option></select></div>
+<div class="form-group"><label>Кого ищем</label><select id="p-looking"><option value="all">Всех</option><option value="female">Девушек</option><option value="male">Парней</option></select></div>
+<div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
+<button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
 </div>
-
+<div id="matches" class="screen scrollable">
+<h2 style="margin-bottom:20px">Пары</h2>
+<div class="stats">
+<div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
+<div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
+<div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
+</div>
+<div id="matches-list"></div>
+</div>
+<div id="chat" class="screen">
+<div class="chat-header">
+<button class="chat-back-btn" onclick="closeChat()">←</button>
+<div class="chat-header-info">
+<div class="chat-header-name" id="chat-header-name">Собеседник</div>
+<div class="chat-header-status">онлайн</div>
+</div>
+</div>
+<div class="chat-container">
+<div class="chat-messages" id="chat-messages"></div>
+<div class="chat-input-wrap">
+<div class="chat-input">
+<input id="chat-input" placeholder="Сообщение..." inputmode="text" autocomplete="off">
+<button onclick="sendMessage()" title="Отправить">➤</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<nav class="nav">
+<button onclick="showScreen('feed')" id="nav-feed" class="active">Анкеты</button>
+<button onclick="showScreen('matches')" id="nav-matches">Пары<span class="nav-badge" id="unread-badge" style="display:none">0</span></button>
+<button onclick="showScreen('profile')" id="nav-profile">Профиль</button>
+</nav>
+</div>
 <script>
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-
-let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
-let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = -1, lastMaxMsgId = 0;
-
-async function api(path, opts = {}, timeoutMs = 8000) {
-  opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  opts.signal = controller.signal;
-  try {
-    const r = await fetch(path, opts);
-    const txt = await r.text();
-    let d = {}; try { d = JSON.parse(txt); } catch (e) {}
-    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-    return d;
-  } finally { clearTimeout(timer); }
-}
-
-function showProfileError(msg) {
-  const box = document.getElementById('profile-error');
-  box.innerHTML = msg ? `<div class="error-box">⚠ ${msg}</div>` : '';
-}
-
-async function startApp() {
-  document.getElementById('landing').style.display = 'none';
-  document.getElementById('app').style.display = 'flex';
-  try {
-    const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData: tg?.initData || '', initDataUnsafe: tg?.initDataUnsafe || null }) });
-    token = authData.token;
-    myId = Number(authData.tg_id) || 0;
-    console.log('✅ Auth OK, myId:', myId);
-    if (!myId) { tg?.showAlert('Ошибка: не удалось определить ID'); return; }
-    const init2 = await api('/api/init', { method: 'POST' });
-    me = init2.profile;
-    if (!me) showScreen('profile');
-    else { showScreen('feed'); loadFeed(); startUnreadPolling(); }
-  } catch (e) { if (tg?.showAlert) tg.showAlert('Ошибка входа: ' + e.message); else alert(e.message); }
-}
-
-function showScreen(name) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active','scrollable'));
-  const el = document.getElementById(name);
-  el.classList.add('active');
-  if (name === 'profile' || name === 'matches') el.classList.add('scrollable');
-  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('nav-' + name).classList.add('active');
-  if (name === 'matches') { loadMatches(); startUnreadPolling(); }
-  if (name === 'profile') renderProfile();
-  if (name === 'feed') loadFeed();
-  if (name === 'chat') startChatPolling();
-  else stopChatPolling();
-}
-
-async function loadFeed() {
-  try {
-    const d = await api('/api/feed');
-    cards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
-    renderStack();
-  } catch (e) { cards = []; renderStack(); }
-}
-
-function renderStack() {
-  const stack = document.getElementById('stack');
-  stack.innerHTML = '';
-  if (cards.length === 0) {
-    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились.<br>Пригласите друзей!</div></div>';
-    return;
-  }
-  const card = cards[0];
-  const p = card.profile || card;
-  const photo = (p.photos && p.photos[0]) || 'https://i.pravatar.cc/400?img=0';
-  const was = p.gender === 'male' ? 'Был' : 'Была';
-  const el = document.createElement('div');
-  el.className = 'card';
-  el.innerHTML = `<img src="${photo}" alt="${p.name}" onerror="this.src='https://i.pravatar.cc/400?img=0'"><div class="card-info">
-    <h2>${p.name}, ${p.age}</h2>
-    <div class="meta">📍 ${p.city || ''} · ${was} сегодня</div>
-    <div class="bio">${p.bio || ''}</div>
-    <div class="interests">${(p.interests||[]).map(i=>`<span>${i}</span>`).join('')}</div>
-  </div><div class="actions">
-    <button class="act-btn skip" onclick="skipCard()">✕</button>
-    <button class="act-btn like" onclick="likeCard()">♡</button>
-  </div>`;
-  stack.appendChild(el);
-}
-
-async function skipCard() {
-  if (!cards.length) return;
-  const card = cards[0];
-  try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'skip' }) }); } catch (e) {}
-  cards.shift(); renderStack();
-}
-
-async function likeCard() {
-  if (!cards.length) return;
-  const card = cards[0];
-  const p = card.profile || card;
-  try {
-    const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
-    if (r.isMatch) {
-      matches.unshift({ tg_id: card.tg_id, profile: p, created_at: new Date().toISOString() });
-      showMatch(card);
-    }
-  } catch (e) { console.error('❌ Ошибка лайка:', e); }
-  cards.shift(); renderStack();
-}
-
-function showMatch(card) {
-  const p = card.profile || card;
-  const mp = me || {};
-  const myPhoto = (mp.photos && mp.photos[0]) || '';
-  const theirPhoto = (p.photos && p.photos[0]) || '';
-  const myName = mp.name || 'Вы';
-  const modal = document.createElement('div');
-  modal.className = 'match-modal';
-  modal.innerHTML = `<div class="box">
-    <div class="avas">
-      <div class="ava">${myPhoto ? `<img src="${myPhoto}">` : '👤'}</div>
-      <div class="ava">${theirPhoto ? `<img src="${theirPhoto}">` : '💫'}</div>
-    </div>
-    <div class="title">Взаимная симпатия!</div>
-    <div class="subtitle">${myName} и ${p.name} понравились друг другу</div>
-    <div class="btns">
-      <button class="btn-chat" id="btn-chat">💬 Написать в чате</button>
-      <button class="btn-later" id="btn-later">Продолжить листать</button>
-    </div>
-  </div>`;
-  document.body.appendChild(modal);
-  modal.querySelector('#btn-chat').onclick = () => { modal.remove(); openChat({ tg_id: card.tg_id, profile: p }); };
-  modal.querySelector('#btn-later').onclick = () => modal.remove();
-  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-}
-
-async function loadMatches() {
-  try {
-    const d = await api('/api/matches');
-    matches = d.matches || [];
-    renderMatches();
-    updateStats();
-  } catch (e) { renderMatches(); }
-}
-
-function updateStats() {
-  if (token) {
-    api('/api/stats').then(s => {
-      document.getElementById('st-likes').textContent = s.likes || 0;
-      document.getElementById('st-recv').textContent = s.received || 0;
-      document.getElementById('st-match').textContent = s.matches || 0;
-    }).catch(() => {});
-  }
-}
-
-function renderMatches() {
-  const list = document.getElementById('matches-list');
-  if (!matches.length) { list.innerHTML = '<div style="text-align:center;padding:50px;color:var(--text2);">Пока нет пар. Лайкайте анкеты!</div>'; return; }
-  list.innerHTML = matches.map((m, i) => {
-    const p = m.profile || {};
-    const photo = (p.photos && p.photos[0]) || '';
-    const unread = m.unread_count || 0;
-    return `<div class="match-item" data-i="${i}">
-      <div class="match-ava">${photo ? `<img src="${photo}">` : '💫'}</div>
-      <div style="flex:1"><div style="font-weight:600;">${p.name || 'Аноним'}, ${p.age || ''}</div>
-      <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}</div></div>
-      ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
-    </div>`;
-  }).join('');
-  list.querySelectorAll('.match-item').forEach(el => { el.onclick = () => openChat(matches[+el.dataset.i]); });
-}
-
-function startChatPolling() {
-  stopChatPolling();
-  if (currentChat) {
-    chatPollingTimer = setInterval(() => loadMessages(false), 500);
-  }
-}
-
-function stopChatPolling() {
-  if (chatPollingTimer) { clearInterval(chatPollingTimer); chatPollingTimer = null; }
-}
-
-function startUnreadPolling() {
-  if (unreadPollingTimer) clearInterval(unreadPollingTimer);
-  loadUnread();
-  unreadPollingTimer = setInterval(loadUnread, 3000);
-}
-
-async function loadUnread() {
-  try {
-    const d = await api('/api/unread');
-    const unreadMap = {};
-    (d.unread || []).forEach(r => { unreadMap[Number(r.from_tg_id)] = r.n; });
-    matches.forEach(m => { m.unread_count = unreadMap[Number(m.tg_id)] || 0; });
-    const total = Object.values(unreadMap).reduce((a, b) => a + b, 0);
-    const badge = document.getElementById('unread-badge');
-    if (badge) { badge.textContent = total; badge.style.display = total > 0 ? 'block' : 'none'; }
-    if (document.getElementById('matches').classList.contains('active')) renderMatches();
-  } catch (e) {}
-}
-
-function showLoading() {
-  const c = document.getElementById('chat-messages');
-  c.innerHTML = `<div class="chat-loading">
-    <div class="spinner"></div>
-    <div>Загрузка сообщений...</div>
-    <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
-  </div>`;
-}
-
-window.retryLoadMessages = function() {
-  console.log('🔄 Retry');
-  lastMsgCount = -1;
-  lastMaxMsgId = 0;
-  loadMessages(true);
-};
-
-async function openChat(m) {
-  currentChat = m;
-  lastMsgCount = -1;
-  lastMaxMsgId = 0;
-  const p = m.profile || {};
-  document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
-  showLoading();
-  showScreen('chat');
-  await loadMessages(true);
-  startChatPolling();
-}
-
-function closeChat() {
-  stopChatPolling();
-  currentChat = null;
-  showScreen('matches');
-}
-
-async function sendMessage() {
-  const input = document.getElementById('chat-input');
-  const text = input.value.trim();
-  if (!text || !currentChat) return;
-  const tempId = 'temp_' + Date.now();
-  const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const myPhoto = (me?.photos && me.photos[0]) || '';
-  const c = document.getElementById('chat-messages');
-  if (c.querySelector('.chat-loading') || c.querySelector('.chat-error') || c.querySelector('.chat-empty')) c.innerHTML = '';
-  c.insertAdjacentHTML('beforeend', `<div class="message-row sent pending" id="msg-${tempId}">
-    <div class="message-ava">${myPhoto ? `<img src="${myPhoto}">` : '👤'}</div>
-    <div class="message-bubble">
-      <div>${escapeHtml(text)}</div>
-      <span class="message-time">${time} · отправляется...</span>
-    </div>
-  </div>`);
-  c.scrollTop = c.scrollHeight;
-  input.value = '';
-  try {
-    console.log('📤 Отправка:', text, '→', currentChat.tg_id);
-    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
-    const pendingEl = document.getElementById('msg-' + tempId);
-    if (pendingEl) pendingEl.remove();
-    lastMsgCount = -1;
-    await loadMessages(true);
-    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-  } catch (e) {
-    console.error('❌ sendMessage error:', e);
-    const pendingEl = document.getElementById('msg-' + tempId);
-    if (pendingEl) { pendingEl.querySelector('.message-time').textContent = time + ' · ошибка'; pendingEl.style.opacity = '0.5'; }
-    if (tg?.showAlert) tg.showAlert('Ошибка отправки: ' + e.message);
-  }
-}
-
-async function loadMessages(forceReload = false) {
-  if (!currentChat) return;
-  const c = document.getElementById('chat-messages');
-  if (!c) return;
-  if (forceReload) { lastMsgCount = -1; lastMaxMsgId = 0; }
-  try {
-    const url = lastMsgCount === -1
-      ? '/api/messages?with=' + currentChat.tg_id
-      : '/api/messages/updates?with=' + currentChat.tg_id + '&after=' + lastMaxMsgId;
-    console.log('📨 Запрос:', url);
-    const d = await api(url, {}, 8000);
-    const msgs = d.messages || [];
-    console.log('📨 Получено:', msgs.length);
-    const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
-    const myPhoto = (me?.photos && me.photos[0]) || '';
-    if (lastMsgCount === -1) {
-      if (msgs.length === 0) {
-        c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
-      } else {
-        c.innerHTML = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
-        c.scrollTop = c.scrollHeight;
-      }
-      lastMsgCount = msgs.length;
-      if (msgs.length > 0) lastMaxMsgId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-    } else {
-      if (msgs.length > 0) {
-        const html = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
-        c.insertAdjacentHTML('beforeend', html);
-        lastMsgCount += msgs.length;
-        const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
-        if (maxId > lastMaxMsgId) lastMaxMsgId = maxId;
-        const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
-        if (wasAtBottom) c.scrollTop = c.scrollHeight;
-        const hasNewFromPartner = msgs.some(m => Number(m.from_tg_id) !== myId);
-        if (hasNewFromPartner && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      }
-    }
-    console.log('✅ lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
-  } catch (e) {
-    console.error('❌ loadMessages error:', e.message);
-    if (lastMsgCount === -1) {
-      let msg = e.message || 'Неизвестная ошибка';
-      if (msg.includes('Not a match')) {
-        c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.</div>';
-      } else if (msg.includes('Failed to fetch') || msg.includes('timeout') || msg.includes('abort')) {
-        c.innerHTML = `<div class="chat-loading">
-          <div class="big">⏳</div>
-          <div>Сервер просыпается...<br>Подождите 10-20 секунд</div>
-          <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
-        </div>`;
-      } else {
-        c.innerHTML = `<div class="chat-error">
-          <div class="big">⚠️</div>
-          <div>Ошибка:<br>${escapeHtml(msg)}</div>
-          <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
-        </div>`;
-      }
-      lastMsgCount = 0;
-    }
-  }
-}
-
-function renderMessage(m, myPhoto, chatPartnerPhoto) {
-  const fromId = Number(m.from_tg_id);
-  const isMine = fromId === myId;
-  const time = new Date(m.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const ava = isMine
-    ? (myPhoto ? `<img src="${myPhoto}">` : '👤')
-    : (chatPartnerPhoto ? `<img src="${chatPartnerPhoto}">` : '💫');
-  return `<div class="message-row ${isMine ? 'sent' : 'received'}">
-    <div class="message-ava">${ava}</div>
-    <div class="message-bubble">
-      <div>${escapeHtml(m.text)}</div>
-      <span class="message-time">${time}${isMine ? ' ✓' : ''}</span>
-    </div>
-  </div>`;
-}
-
-function escapeHtml(s) {
-  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function renderPhotos() {
-  const grid = document.getElementById('p-photos');
-  grid.innerHTML = pPhotos.map((url, i) => `<div class="phitem"><img src="${url}"><button onclick="removePhoto(${i})">✕</button></div>`).join('');
-  if (pPhotos.length < 6) grid.innerHTML += `<button class="phadd" onclick="document.getElementById('phfile').click()">+</button>`;
-}
-function removePhoto(i) { pPhotos.splice(i, 1); renderPhotos(); }
-
-document.getElementById('phfile').addEventListener('change', function(e) {
-  const file = e.target.files[0]; if (!file || !file.type.startsWith('image/')) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    const img = new Image();
-    img.onload = function() {
-      const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d');
-      let w = img.width, h = img.height, max = 1280;
-      if (w > h && w > max) { h = Math.round(h * max / w); w = max; } else if (h > max) { w = Math.round(w * max / h); h = max; }
-      canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h);
-      const url = canvas.toDataURL('image/jpeg', 0.82);
-      if (url.length > 1500000) { if (tg?.showAlert) tg.showAlert('Фото слишком большое'); return; }
-      pPhotos.push(url); renderPhotos();
-    }; img.src = ev.target.result;
-  }; reader.readAsDataURL(file); e.target.value = '';
-});
-
-function renderProfile() {
-  const p = me || {};
-  document.getElementById('p-name').value = p.name || '';
-  document.getElementById('p-age').value = p.age || '';
-  document.getElementById('p-city').value = p.city || '';
-  document.getElementById('p-gender').value = p.gender || '';
-  document.getElementById('p-looking').value = p.looking || 'all';
-  document.getElementById('p-bio').value = p.bio || '';
-  pPhotos = (p.photos || []).slice(0, 6); renderPhotos(); showProfileError('');
-}
-
-async function saveProfile() {
-  showProfileError('');
-  const profile = { name: document.getElementById('p-name').value.trim(), age: parseInt(document.getElementById('p-age').value), city: document.getElementById('p-city').value.trim(), gender: document.getElementById('p-gender').value, looking: document.getElementById('p-looking').value, bio: document.getElementById('p-bio').value.trim(), photos: pPhotos };
-  if (!profile.name || !profile.age || !profile.gender) { showProfileError('Заполните имя, возраст и пол'); return; }
-  try {
-    await api('/api/save-profile', { method: 'POST', body: JSON.stringify({ profile }) });
-    me = profile;
-    if (tg?.showAlert) tg.showAlert('✓ Анкета сохранена!');
-    showScreen('feed');
-  } catch (e) { showProfileError('Ошибка: ' + e.message); }
-}
-
-async function deleteProfile() {
-  if (!confirm('Удалить анкету?')) return;
-  try { await api('/api/me', { method: 'DELETE' }); me = null; pPhotos = []; if (tg?.showAlert) tg.showAlert('Анкета удалена'); renderProfile(); } catch (e) {}
-}
-
-document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
-
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && currentChat) {
-    lastMsgCount = -1;
-    loadMessages(true);
-  }
-});
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand()}
+let token=null,myId=0,me=null,cards=[],matches=[],currentChat=null,pPhotos=[];
+let chatPollingTimer=null,unreadPollingTimer=null,lastMsgCount=-1,lastMaxMsgId=0;
+async function api(path,opts={},timeoutMs=8000){opts.headers=Object.assign({'Content-Type':'application/json'},opts.headers||{},token?{Authorization:'Bearer '+token}:{});const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);opts.signal=controller.signal;try{const r=await fetch(path,opts);const txt=await r.text();let d={};try{d=JSON.parse(txt)}catch(e){}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d}finally{clearTimeout(timer)}}
+function showProfileError(msg){const box=document.getElementById('profile-error');box.innerHTML=msg?`<div class="error-box">⚠ ${msg}</div>`:''}
+async function startApp(){document.getElementById('landing').style.display='none';document.getElementById('app').style.display='flex';try{const authData=await api('/api/auth',{method:'POST',body:JSON.stringify({initData:tg?.initData||'',initDataUnsafe:tg?.initDataUnsafe||null})});token=authData.token;myId=Number(authData.tg_id)||0;console.log('✅ Auth OK, myId:',myId);if(!myId){tg?.showAlert('Ошибка: не удалось определить ID');return}const init2=await api('/api/init',{method:'POST'});me=init2.profile;if(!me)showScreen('profile');else{showScreen('feed');loadFeed();startUnreadPolling()}}catch(e){if(tg?.showAlert)tg.showAlert('Ошибка входа: '+e.message);else alert(e.message)}}
+function showScreen(name){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active','scrollable'));const el=document.getElementById(name);el.classList.add('active');if(name==='profile'||name==='matches')el.classList.add('scrollable');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));document.getElementById('nav-'+name).classList.add('active');if(name==='matches'){loadMatches();startUnreadPolling()}if(name==='profile')renderProfile();if(name==='feed')loadFeed();if(name==='chat')startChatPolling();else stopChatPolling()}
+async function loadFeed(){try{const d=await api('/api/feed');cards=d.cards.length?d.cards.map(c=>({...c,profile:c.profile})):[];renderStack()}catch(e){cards=[];renderStack()}}
+function renderStack(){const stack=document.getElementById('stack');stack.innerHTML='';if(cards.length===0){stack.innerHTML='<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились.<br>Пригласите друзей!</div></div>';return}const card=cards[0];const p=card.profile||card;const photo=(p.photos&&p.photos[0])||'https://i.pravatar.cc/400?img=0';const was=p.gender==='male'?'Был':'Была';const el=document.createElement('div');el.className='card';el.innerHTML=`<img src="${photo}" alt="${p.name}" onerror="this.src='https://i.pravatar.cc/400?img=0'"><div class="card-info"><h2>${p.name}, ${p.age}</h2><div class="meta">📍 ${p.city||''} · ${was} сегодня</div><div class="bio">${p.bio||''}</div><div class="interests">${(p.interests||[]).map(i=>`<span>${i}</span>`).join('')}</div></div><div class="actions"><button class="act-btn skip" onclick="skipCard()">✕</button><button class="act-btn like" onclick="likeCard()">♡</button></div>`;stack.appendChild(el)}
+async function skipCard(){if(!cards.length)return;const card=cards[0];try{await api('/api/swipe',{method:'POST',body:JSON.stringify({to_tg_id:card.tg_id,type:'skip'})})}catch(e){}cards.shift();renderStack()}
+async function likeCard(){if(!cards.length)return;const card=cards[0];const p=card.profile||card;try{const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_tg_id:card.tg_id,type:'like'})});if(r.isMatch){matches.unshift({tg_id:card.tg_id,profile:p,created_at:new Date().toISOString()});showMatch(card)}}catch(e){console.error('❌ Ошибка лайка:',e)}cards.shift();renderStack()}
+function showMatch(card){const p=card.profile||card;const mp=me||{};const myPhoto=(mp.photos&&mp.photos[0])||'';const theirPhoto=(p.photos&&p.photos[0])||'';const myName=mp.name||'Вы';const modal=document.createElement('div');modal.className='match-modal';modal.innerHTML=`<div class="box"><div class="avas"><div class="ava">${myPhoto?`<img src="${myPhoto}">`:'👤'}</div><div class="ava">${theirPhoto?`<img src="${theirPhoto}">`:'💫'}</div></div><div class="title">Взаимная симпатия!</div><div class="subtitle">${myName} и ${p.name} понравились друг другу</div><div class="btns"><button class="btn-chat" id="btn-chat">💬 Написать в чате</button><button class="btn-later" id="btn-later">Продолжить листать</button></div></div>`;document.body.appendChild(modal);modal.querySelector('#btn-chat').onclick=()=>{modal.remove();openChat({tg_id:card.tg_id,profile:p})};modal.querySelector('#btn-later').onclick=()=>modal.remove();if(tg?.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}
+async function loadMatches(){try{const d=await api('/api/matches');matches=d.matches||[];renderMatches();updateStats()}catch(e){renderMatches()}}
+function updateStats(){if(token){api('/api/stats').then(s=>{document.getElementById('st-likes').textContent=s.likes||0;document.getElementById('st-recv').textContent=s.received||0;document.getElementById('st-match').textContent=s.matches||0}).catch(()=>{})}}
+function renderMatches(){const list=document.getElementById('matches-list');if(!matches.length){list.innerHTML='<div style="text-align:center;padding:50px;color:var(--text2)">Пока нет пар. Лайкайте анкеты!</div>';return}list.innerHTML=matches.map((m,i)=>{const p=m.profile||{};const photo=(p.photos&&p.photos[0])||'';const unread=m.unread_count||0;return`<div class="match-item" data-i="${i}"><div class="match-ava">${photo?`<img src="${photo}">`:'💫'}</div><div style="flex:1"><div style="font-weight:600">${p.name||'Аноним'}, ${p.age||''}</div><div style="font-size:13px;color:var(--text2)">📍 ${p.city||''}</div></div>${unread>0?`<span class="unread-badge">${unread}</span>`:''}</div>`}).join('');list.querySelectorAll('.match-item').forEach(el=>{el.onclick=()=>openChat(matches[+el.dataset.i])})}
+function startChatPolling(){stopChatPolling();if(currentChat){chatPollingTimer=setInterval(()=>loadMessages(false),500)}}
+function stopChatPolling(){if(chatPollingTimer){clearInterval(chatPollingTimer);chatPollingTimer=null}}
+function startUnreadPolling(){if(unreadPollingTimer)clearInterval(unreadPollingTimer);loadUnread();unreadPollingTimer=setInterval(loadUnread,3000)}
+async function loadUnread(){try{const d=await api('/api/unread');const unreadMap={};(d.unread||[]).forEach(r=>{unreadMap[Number(r.from_tg_id)]=r.n});matches.forEach(m=>{m.unread_count=unreadMap[Number(m.tg_id)]||0});const total=Object.values(unreadMap).reduce((a,b)=>a+b,0);const badge=document.getElementById('unread-badge');if(badge){badge.textContent=total;badge.style.display=total>0?'block':'none'}if(document.getElementById('matches').classList.contains('active'))renderMatches()}catch(e){}}
+function showLoading(){const c=document.getElementById('chat-messages');c.innerHTML=`<div class="chat-loading"><div class="spinner"></div><div>Загрузка сообщений...</div><button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button></div>`}
+window.retryLoadMessages=function(){console.log('🔄 Retry');lastMsgCount=-1;lastMaxMsgId=0;loadMessages(true)}
+async function openChat(m){currentChat=m;lastMsgCount=-1;lastMaxMsgId=0;const p=m.profile||{};document.getElementById('chat-header-name').textContent=p.name||'Собеседник';showLoading();showScreen('chat');await loadMessages(true);startChatPolling()}
+function closeChat(){stopChatPolling();currentChat=null;showScreen('matches')}
+async function sendMessage(){const input=document.getElementById('chat-input');const text=input.value.trim();if(!text||!currentChat)return;const tempId='temp_'+Date.now();const time=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const myPhoto=(me?.photos&&me.photos[0])||'';const c=document.getElementById('chat-messages');if(c.querySelector('.chat-loading')||c.querySelector('.chat-error')||c.querySelector('.chat-empty'))c.innerHTML='';c.insertAdjacentHTML('beforeend',`<div class="message-row sent pending" id="msg-${tempId}"><div class="message-ava">${myPhoto?`<img src="${myPhoto}">`:'👤'}</div><div class="message-bubble"><div>${escapeHtml(text)}</div><span class="message-time">${time} · отправляется...</span></div></div>`);c.scrollTop=c.scrollHeight;input.value='';try{console.log('📤 Отправка:',text,'→',currentChat.tg_id);await api('/api/messages',{method:'POST',body:JSON.stringify({to_tg_id:currentChat.tg_id,text})});const pendingEl=document.getElementById('msg-'+tempId);if(pendingEl)pendingEl.remove();lastMsgCount=-1;await loadMessages(true);if(tg?.HapticFeedback)tg.HapticFeedback.impactOccurred('light')}catch(e){console.error('❌ sendMessage error:',e);const pendingEl=document.getElementById('msg-'+tempId);if(pendingEl){pendingEl.querySelector('.message-time').textContent=time+' · ошибка';pendingEl.style.opacity='0.5'}if(tg?.showAlert)tg.showAlert('Ошибка отправки: '+e.message)}}
+async function loadMessages(forceReload=false){if(!currentChat)return;const c=document.getElementById('chat-messages');if(!c)return;if(forceReload){lastMsgCount=-1;lastMaxMsgId=0}try{const url=lastMsgCount===-1?'/api/messages?with='+currentChat.tg_id:'/api/messages/updates?with='+currentChat.tg_id+'&after='+lastMaxMsgId;console.log('📨 Запрос:',url);const d=await api(url,{},8000);const msgs=d.messages||[];console.log('📨 Получено:',msgs.length);const chatPartnerPhoto=(currentChat.profile?.photos&&currentChat.profile.photos[0])||'';const myPhoto=(me?.photos&&me.photos[0])||'';if(lastMsgCount===-1){if(msgs.length===0){c.innerHTML='<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>'}else{c.innerHTML=msgs.map(m=>renderMessage(m,myPhoto,chatPartnerPhoto)).join('');c.scrollTop=c.scrollHeight}lastMsgCount=msgs.length;if(msgs.length>0)lastMaxMsgId=msgs.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)}else{if(msgs.length>0){const html=msgs.map(m=>renderMessage(m,myPhoto,chatPartnerPhoto)).join('');c.insertAdjacentHTML('beforeend',html);lastMsgCount+=msgs.length;const maxId=msgs.reduce((m,x)=>Math.max(m,Number(x.id)||0),0);if(maxId>lastMaxMsgId)lastMaxMsgId=maxId;const wasAtBottom=c.scrollHeight-c.scrollTop-c.clientHeight<100;if(wasAtBottom)c.scrollTop=c.scrollHeight;const hasNewFromPartner=msgs.some(m=>Number(m.from_tg_id)!==myId);if(hasNewFromPartner&&tg?.HapticFeedback)tg.HapticFeedback.notificationOccurred('success')}}console.log('✅ lastMsgCount=',lastMsgCount,'lastMaxId=',lastMaxMsgId)}catch(e){console.error('❌ loadMessages error:',e.message);if(lastMsgCount===-1){let msg=e.message||'Неизвестная ошибка';if(msg.includes('Not a match')){c.innerHTML='<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.</div>'}else if(msg.includes('Failed to fetch')||msg.includes('timeout')||msg.includes('abort')){c.innerHTML=`<div class="chat-loading"><div class="big">⏳</div><div>Сервер просыпается...<br>Подождите 10-20 секунд</div><button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button></div>`}else{c.innerHTML=`<div class="chat-error"><div class="big">⚠️</div><div>Ошибка:<br>${escapeHtml(msg)}</div><button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button></div>`}lastMsgCount=0}}}
+function renderMessage(m,myPhoto,chatPartnerPhoto){const fromId=Number(m.from_tg_id);const isMine=fromId===myId;const time=new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});const ava=isMine?(myPhoto?`<img src="${myPhoto}">`:'👤'):(chatPartnerPhoto?`<img src="${chatPartnerPhoto}">`:'💫');return`<div class="message-row ${isMine?'sent':'received'}"><div class="message-ava">${ava}</div><div class="message-bubble"><div>${escapeHtml(m.text)}</div><span class="message-time">${time}${isMine?' ✓':''}</span></div></div>`}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderPhotos(){const grid=document.getElementById('p-photos');grid.innerHTML=pPhotos.map((url,i)=>`<div class="phitem"><img src="${url}"><button onclick="removePhoto(${i})">✕</button></div>`).join('');if(pPhotos.length<6)grid.innerHTML+=`<button class="phadd" onclick="document.getElementById('phfile').click()">+</button>`}
+function removePhoto(i){pPhotos.splice(i,1);renderPhotos()}
+document.getElementById('phfile').addEventListener('change',function(e){const file=e.target.files[0];if(!file||!file.type.startsWith('image/'))return;const reader=new FileReader();reader.onload=function(ev){const img=new Image();img.onload=function(){const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');let w=img.width,h=img.height,max=1280;if(w>h&&w>max){h=Math.round(h*max/w);w=max}else if(h>max){w=Math.round(w*max/h);h=max}canvas.width=w;canvas.height=h;ctx.drawImage(img,0,0,w,h);const url=canvas.toDataURL('image/jpeg',0.82);if(url.length>1500000){if(tg?.showAlert)tg.showAlert('Фото слишком большое');return}pPhotos.push(url);renderPhotos()};img.src=ev.target.result};reader.readAsDataURL(file);e.target.value=''})
+function renderProfile(){const p=me||{};document.getElementById('p-name').value=p.name||'';document.getElementById('p-age').value=p.age||'';document.getElementById('p-city').value=p.city||'';document.getElementById('p-gender').value=p.gender||'';document.getElementById('p-looking').value=p.looking||'all';document.getElementById('p-bio').value=p.bio||'';pPhotos=(p.photos||[]).slice(0,6);renderPhotos();showProfileError('')}
+async function saveProfile(){showProfileError('');const profile={name:document.getElementById('p-name').value.trim(),age:parseInt(document.getElementById('p-age').value),city:document.getElementById('p-city').value.trim(),gender:document.getElementById('p-gender').value,looking:document.getElementById('p-looking').value,bio:document.getElementById('p-bio').value.trim(),photos:pPhotos};if(!profile.name||!profile.age||!profile.gender){showProfileError('Заполните имя, возраст и пол');return}try{await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});me=profile;if(tg?.showAlert)tg.showAlert('✓ Анкета сохранена!');showScreen('feed')}catch(e){showProfileError('Ошибка: '+e.message)}}
+async function deleteProfile(){if(!confirm('Удалить анкету?'))return;try{await api('/api/me',{method:'DELETE'});me=null;pPhotos=[];if(tg?.showAlert)tg.showAlert('Анкета удалена');renderProfile()}catch(e){}}
+document.getElementById('chat-input').addEventListener('keypress',e=>{if(e.key==='Enter')sendMessage()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentChat){lastMsgCount=-1;loadMessages(true)}})
 </script>
 </body>
 </html>
