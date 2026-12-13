@@ -62,10 +62,7 @@ function extractTgId(initData, initDataUnsafe) {
   if (initDataUnsafe) {
     try {
       const user = typeof initDataUnsafe === 'string' ? JSON.parse(initDataUnsafe) : initDataUnsafe;
-      if (user && user.id) {
-        const id = Number(user.id);
-        if (id > 0) return id;
-      }
+      if (user && user.id) { const id = Number(user.id); if (id > 0) return id; }
     } catch (e) {}
   }
   if (initData) {
@@ -74,10 +71,7 @@ function extractTgId(initData, initDataUnsafe) {
       const userStr = urlParams.get('user');
       if (userStr) {
         const user = JSON.parse(decodeURIComponent(userStr));
-        if (user && user.id) {
-          const id = Number(user.id);
-          if (id > 0) return id;
-        }
+        if (user && user.id) { const id = Number(user.id); if (id > 0) return id; }
       }
     } catch (e) {}
   }
