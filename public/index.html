@@ -11,11 +11,13 @@
   body { background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
   
   #app { display: none; flex-direction: column; height: 100%; }
-  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; min-height: 0; }
   
   .screen { display: none; }
-  .screen.active { display: flex; flex-direction: column; flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
-  #feed.active { overflow: hidden; padding-bottom: 20px; }
+  .screen.active { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; }
+  .screen.scrollable { overflow-y: auto; padding: 20px; padding-bottom: 100px; -webkit-overflow-scrolling: touch; }
+  #feed.active { overflow: hidden; padding-bottom: 0; }
+  #chat.active { overflow: hidden; padding: 0; }
   
   .card-stack { position: relative; flex: 1; min-height: 400px; max-width: 400px; width: 100%; margin: 0 auto; }
   
@@ -63,15 +65,25 @@
   .match-ava img { width: 100%; height: 100%; object-fit: cover; }
   .unread-badge { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: var(--pink); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; }
 
-  .chat-container { display: flex; flex-direction: column; flex: 1; }
-  .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex;flex-direction:column; }
-  .message { max-width: 76%; padding: 10px 12px; border-radius: 16px; margin: 8px 0; word-break:break-word; animation: msgIn 0.3s ease; }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  .message.sent { background: var(--pink); align-self: flex-end; color:#fff; }
-  .message.received { background: var(--surface); align-self: flex-start; }
-  .chat-input { display: flex; gap: 8px; padding: 10px; background: var(--surface); border-radius: 12px; margin-top: 10px; }
-  .chat-input input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); }
-  .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; }
+  /* ИСПРАВЛЕННЫЙ CSS ЧАТА */
+  #chat.active { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  .chat-container { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display:flex; flex-direction:column; gap: 8px; min-height: 0; -webkit-overflow-scrolling: touch; }
+  .message { max-width: 80%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4; word-break: break-word; animation: msgIn 0.25s ease; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .message.sent { background: var(--pink); align-self: flex-end; color:#fff; border-bottom-right-radius: 6px; }
+  .message.received { background: var(--surface); align-self: flex-start; color: var(--text); border-bottom-left-radius: 6px; }
+  .chat-input-wrap { flex-shrink: 0; padding: 10px; background: var(--surface); border-top: 1px solid var(--line); }
+  .chat-input { display: flex; gap: 8px; align-items: center; }
+  .chat-input input { flex: 1; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 15px; outline: none; }
+  .chat-input input:focus { border-color: var(--pink); }
+  .chat-input button { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; flex-shrink:0; font-size: 18px; }
+  .chat-input button.ghost { background: transparent; border: 1px solid var(--line); font-size: 14px; }
+
+  .chat-error { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .chat-error .big { font-size: 40px; margin-bottom: 12px; }
+  .chat-empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+  .chat-empty .big { font-size: 40px; margin-bottom: 12px; }
 
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
   .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
@@ -108,7 +120,7 @@
   <main>
     <div id="feed" class="screen active"><div class="card-stack" id="stack"></div></div>
 
-    <div id="profile" class="screen">
+    <div id="profile" class="screen scrollable">
       <div class="save-bar">
         <h2>👤 Мой профиль</h2>
         <button class="btn-save" onclick="saveProfile()">💾 Сохранить</button>
@@ -128,7 +140,7 @@
       <button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
     </div>
 
-    <div id="matches" class="screen">
+    <div id="matches" class="screen scrollable">
       <h2 style="margin-bottom:20px;">Пары</h2>
       <div class="stats">
         <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
@@ -138,13 +150,16 @@
       <div id="matches-list"></div>
     </div>
 
+    <!-- ИСПРАВЛЕННАЯ РАЗМЕТКА ЧАТА -->
     <div id="chat" class="screen">
       <div class="chat-container">
-        <div class="chat-messages" id="chat-messages" onclick="hideKeyboard()"></div>
-        <div class="chat-input">
-          <input id="chat-input" placeholder="Сообщение..." inputmode="text">
-          <button onclick="sendMessage()">➤</button>
-          <button onclick="hideKeyboard()" style="background:var(--surface);border:1px solid var(--line);font-size:14px;width:auto;padding:0 14px;border-radius:20px">✓</button>
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-wrap">
+          <div class="chat-input">
+            <input id="chat-input" placeholder="Сообщение..." inputmode="text" autocomplete="off">
+            <button class="ghost" onclick="hideKeyboard()" title="Скрыть клавиатуру">✓</button>
+            <button onclick="sendMessage()" title="Отправить">➤</button>
+          </div>
         </div>
       </div>
     </div>
@@ -161,7 +176,7 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
-let chatPollingTimer = null, unreadPollingTimer = null;
+let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = 0;
 
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
@@ -183,6 +198,7 @@ async function startApp() {
   try {
     const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData: tg?.initData || '', initDataUnsafe: tg?.initDataUnsafe || null }) });
     token = authData.token; myId = authData.tg_id;
+    console.log('✅ Auth OK, myId:', myId);
     const init2 = await api('/api/init', { method: 'POST' });
     me = init2.profile;
     if (!me) showScreen('profile');
@@ -191,8 +207,10 @@ async function startApp() {
 }
 
 function showScreen(name) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(name).classList.add('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active','scrollable'));
+  const el = document.getElementById(name);
+  el.classList.add('active');
+  if (name === 'profile' || name === 'matches') el.classList.add('scrollable');
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('nav-' + name).classList.add('active');
   if (name === 'matches') { loadMatches(); startUnreadPolling(); }
@@ -207,17 +225,14 @@ async function loadFeed() {
     const d = await api('/api/feed');
     cards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
     renderStack();
-  } catch (e) {
-    cards = [];
-    renderStack();
-  }
+  } catch (e) { cards = []; renderStack(); }
 }
 
 function renderStack() {
   const stack = document.getElementById('stack');
   stack.innerHTML = '';
   if (cards.length === 0) {
-    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились.<br>Пригласите друзей, чтобы найти пары!</div></div>';
+    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились.<br>Пригласите друзей!</div></div>';
     return;
   }
   const card = cards[0];
@@ -295,7 +310,7 @@ async function loadMatches() {
     matches = d.matches || [];
     renderMatches();
     updateStats();
-  } catch (e) { renderMatches(); }
+  } catch (e) { console.error('loadMatches error:', e); renderMatches(); }
 }
 
 function updateStats() {
@@ -317,7 +332,7 @@ function renderMatches() {
     const unread = m.unread_count || 0;
     return `<div class="match-item" data-i="${i}">
       <div class="match-ava">${photo ? `<img src="${photo}">` : '💫'}</div>
-      <div><div style="font-weight:600;">${p.name || 'Аноним'}, ${p.age || ''}</div>
+      <div style="flex:1"><div style="font-weight:600;">${p.name || 'Аноним'}, ${p.age || ''}</div>
       <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}</div></div>
       ${unread > 0 ? `<span class="unread-badge">${unread}</span>` : ''}
     </div>`;
@@ -325,30 +340,22 @@ function renderMatches() {
   list.querySelectorAll('.match-item').forEach(el => { el.onclick = () => openChat(matches[+el.dataset.i]); });
 }
 
-// 🔑 POLLING для автообновления сообщений
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
     loadMessages();
-    chatPollingTimer = setInterval(() => {
-      console.log('🔄 Polling messages...');
-      loadMessages();
-    }, 3000);
+    chatPollingTimer = setInterval(() => loadMessages(), 2500);
   }
 }
 
 function stopChatPolling() {
-  if (chatPollingTimer) {
-    clearInterval(chatPollingTimer);
-    chatPollingTimer = null;
-  }
+  if (chatPollingTimer) { clearInterval(chatPollingTimer); chatPollingTimer = null; }
 }
 
-// 🔑 POLLING для непрочитанных
 function startUnreadPolling() {
   if (unreadPollingTimer) clearInterval(unreadPollingTimer);
   loadUnread();
-  unreadPollingTimer = setInterval(loadUnread, 5000);
+  unreadPollingTimer = setInterval(loadUnread, 4000);
 }
 
 async function loadUnread() {
@@ -356,29 +363,17 @@ async function loadUnread() {
     const d = await api('/api/unread');
     const unreadMap = {};
     (d.unread || []).forEach(r => { unreadMap[r.from_tg_id] = r.n; });
-    
-    // Обновляем счётчики в списке пар
-    matches.forEach(m => {
-      m.unread_count = unreadMap[m.tg_id] || 0;
-    });
-    
-    // Общий счётчик непрочитанных
+    matches.forEach(m => { m.unread_count = unreadMap[m.tg_id] || 0; });
     const total = Object.values(unreadMap).reduce((a, b) => a + b, 0);
     const badge = document.getElementById('unread-badge');
-    if (badge) {
-      badge.textContent = total;
-      badge.style.display = total > 0 ? 'block' : 'none';
-    }
-    
-    // Если мы в списке пар — обновляем отображение
-    if (document.getElementById('matches').classList.contains('active')) {
-      renderMatches();
-    }
+    if (badge) { badge.textContent = total; badge.style.display = total > 0 ? 'block' : 'none'; }
+    if (document.getElementById('matches').classList.contains('active')) renderMatches();
   } catch (e) {}
 }
 
 async function openChat(m) {
   currentChat = m;
+  lastMsgCount = 0;
   showScreen('chat');
   await loadMessages();
   startChatPolling();
@@ -386,20 +381,45 @@ async function openChat(m) {
 
 async function loadMessages() {
   if (!currentChat) return;
+  const c = document.getElementById('chat-messages');
+  if (!c) { console.error('❌ #chat-messages not found'); return; }
+  
   try {
     const d = await api('/api/messages?with=' + currentChat.tg_id);
     const msgs = d.messages || [];
-    const c = document.getElementById('chat-messages');
-    const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 50;
+    console.log('📨 Messages loaded:', msgs.length, 'for tg_id:', currentChat.tg_id);
     
-    c.innerHTML = msgs.length ? msgs.map(m => `<div class="message ${m.from_tg_id === myId ? 'sent' : 'received'}">${m.text}</div>`).join('') : '<div style="text-align:center;color:var(--text2);padding:40px;">Напишите первое сообщение 💬</div>';
-    
-    if (wasAtBottom || msgs.length <= 1) {
-      c.scrollTop = c.scrollHeight;
+    if (msgs.length === 0) {
+      c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
+      lastMsgCount = 0;
+      return;
     }
     
-    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) });
-  } catch (e) { console.error('❌ loadMessages error:', e); }
+    // Рендерим только если количество изменилось (избегаем мерцания)
+    if (msgs.length !== lastMsgCount) {
+      c.innerHTML = msgs.map(m => {
+        const isMine = m.from_tg_id === myId;
+        return `<div class="message ${isMine ? 'sent' : 'received'}">${escapeHtml(m.text)}</div>`;
+      }).join('');
+      lastMsgCount = msgs.length;
+      c.scrollTop = c.scrollHeight;
+      console.log('✅ Rendered', msgs.length, 'messages. myId:', myId);
+    }
+    
+    // Помечаем как прочитанные
+    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) }).catch(()=>{});
+  } catch (e) {
+    console.error('❌ loadMessages error:', e.message);
+    if (e.message.includes('Not a match')) {
+      c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Этот чат недоступен.<br>Возможно, пара была удалена.</div>';
+    } else if (lastMsgCount === 0) {
+      c.innerHTML = `<div class="chat-error"><div class="big">⚠️</div>Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
+    }
+  }
+}
+
+function escapeHtml(s) {
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 async function sendMessage() {
@@ -407,11 +427,11 @@ async function sendMessage() {
   const text = input.value.trim();
   if (!text || !currentChat) return;
   try {
-    console.log('📤 Отправка сообщения:', text);
+    console.log('📤 Отправка:', text, '→', currentChat.tg_id);
     await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     input.value = '';
-    hideKeyboard();
-    loadMessages();
+    lastMsgCount = 0; // форсируем перерисовку
+    await loadMessages();
   } catch (e) { 
     console.error('❌ sendMessage error:', e);
     if (tg?.showAlert) tg.showAlert('Ошибка: ' + e.message); 
