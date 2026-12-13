@@ -2,627 +2,361 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>💘 LoveDive — знакомства</title>
-<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" onerror="window.__bridgeFailed=1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>LoveDive</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0f0f0f;--surface:#1a1a1a;--surface2:#252525;--text:#fff;--text2:#a0a0a0;--text3:#666;--line:rgba(255,255,255,.1);--red:#e74c3c;--purple:#9b59b6;--blue:#3498db;}
-body.dark{--bg:#1a1520;--surface:#2a2336;--surface2:#332b42;--text:#f0ebe5;--text2:#b5afa8;--text3:#7a7570;--line:rgba(168,164,184,.15);}
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);background:var(--bg);transition:background .3s,color .3s}
-.top{flex:0 0 56px;display:flex;align-items:center;padding:0 16px;background:rgba(0,0,0,.9);border-bottom:1px solid var(--line);z-index:10}
-body.dark .top{background:rgba(42,35,54,.95)}
-.logo{font-size:20px;font-weight:700;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent}
-.top .sp{flex:1}
-main{flex:1;min-height:0;position:relative;overflow:hidden}
-.screen{position:absolute;inset:0;display:none;overflow-y:auto}
-.screen.active{display:block}
-#s-feed{background:#000}
-body.dark #s-feed{background:var(--bg)}
-.stack{position:relative;width:100%;height:100%}
-.card{position:absolute;inset:0;background:#000;overflow:hidden}
-body.dark .card{background:var(--surface)}
-.card.back1{transform:scale(.95);opacity:.5;pointer-events:none}
-.card.back2{transform:scale(.9);opacity:.3;pointer-events:none}
-.photo-wrap{position:absolute;inset:0;cursor:pointer}
-.photo-wrap img{width:100%;height:100%;object-fit:cover}
-.photo-wrap .gradient{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,rgba(0,0,0,.7) 30%,transparent 60%)}
-.story-bars{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:5px;z-index:7}
-.story-bar{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
-.story-fill{height:100%;width:0;background:#fff;border-radius:3px;transition:width .3s}
-.photo-wrap .badges{position:absolute;top:34px;left:16px;display:flex;gap:8px;flex-wrap:wrap;z-index:5}
-.badge-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);font-size:13px;color:#fff}
-.badge-pill .dot{width:8px;height:8px;border-radius:50%;background:#4caf50}
-.info-overlay{position:absolute;bottom:140px;left:0;right:0;padding:0 16px;z-index:5}
-.name-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.name-row h2{font-size:28px;font-weight:700}
-.interests-label{font-size:14px;color:var(--text2);margin-bottom:10px;display:flex;align-items:center;gap:6px}
-.interests-chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);font-size:13px;color:#fff;border:1px solid rgba(255,255,255,.1)}
-.chip.hot{background:rgba(255,107,157,.3);border-color:rgba(255,107,157,.5)}
-.actions{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:12px;padding:0 16px;z-index:8}
-.act-btn{flex:1;max-width:120px;height:56px;border-radius:28px;border:none;font-size:24px;cursor:pointer;color:#fff;transition:.2s;display:flex;align-items:center;justify-content:center}
-.act-btn:hover{transform:scale(1.05)}
-.act-btn.red{background:var(--red)}
-.act-btn.blue{background:var(--blue)}
-@media(min-width:900px){
-  .card{display:grid;grid-template-columns:55% 45%}
-  .photo-wrap{position:relative}
-  .photo-wrap .gradient{display:none}
-  .info-overlay{position:relative;bottom:auto;padding:24px;overflow-y:auto;max-height:100vh}
-  .info-overlay .name-row h2{font-size:32px}
-  .info-section{margin-top:24px}
-  .info-section h3{font-size:18px;font-weight:600;margin-bottom:12px}
-  .actions{position:relative;bottom:auto;padding:20px 24px;background:var(--surface);border-top:1px solid var(--line)}
-  .act-btn{max-width:100px;height:50px}
-}
-#s-matches{padding:20px;background:var(--bg)}
-.match-list{max-width:600px;margin:0 auto}
-.match-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border-radius:12px;margin-bottom:10px;cursor:pointer}
-.match-item:hover{background:var(--surface2)}
-.match-ava{width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;background:var(--surface2)}
-.match-ava img{width:100%;height:100%;object-fit:cover}
-.match-info{flex:1}
-.match-info .name{font-size:16px;font-weight:600}
-.match-info .city{font-size:13px;color:var(--text2)}
-.unread-dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0}
-#s-profile{padding:20px;background:var(--bg);overflow-y:auto}
-.profile-form{max-width:600px;margin:0 auto}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.stat b{display:block;font-size:22px;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent}
-.stat span{font-size:11px;color:var(--text2)}
-.form-group{margin-bottom:16px}
-.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px}
-.form-group input,.form-group textarea{width:100%;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;color:var(--text);font-size:15px}
-.form-group textarea{min-height:80px;resize:vertical}
-.chips-row{display:flex;gap:8px;flex-wrap:wrap}
-.chip-btn{padding:10px 16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--text);font-size:14px;cursor:pointer}
-.chip-btn.on{background:linear-gradient(90deg,#ff6b9d,#c44569);border-color:transparent}
-.btn-primary{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:20px}
-.btn-danger{width:100%;padding:14px;border:1px solid var(--red);border-radius:12px;background:transparent;color:var(--red);font-size:16px;cursor:pointer;margin-top:10px}
-.phgrid{display:flex;gap:8px;flex-wrap:wrap}
-.phitem{position:relative;width:90px;height:90px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.phitem img{width:100%;height:100%;object-fit:cover}
-.phitem button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(0,0,0,.7);color:#fff;cursor:pointer;font-size:12px}
-.phadd{width:90px;height:90px;border-radius:12px;border:2px dashed var(--line);background:var(--surface);color:var(--text2);font-size:32px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.phadd:hover{border-color:var(--text);color:var(--text)}
-.nav{flex:0 0 60px;display:flex;justify-content:space-around;background:rgba(0,0,0,.95);border-top:1px solid var(--line);z-index:10}
-body.dark .nav{background:rgba(42,35,54,.95)}
-.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text3);font-size:11px;cursor:pointer;border:none;background:none}
-.nav-item.on{color:var(--text)}
-.nav-item .icon{font-size:22px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:100}
-.modal.on{display:flex}
-.modal-box{background:var(--surface);border-radius:16px;padding:24px;max-width:400px;width:90%}
-.modal-box h3{margin-bottom:12px}
-.modal-box p{color:var(--text2);margin-bottom:20px}
-.modal-actions{display:flex;gap:10px}
-.modal-actions button{flex:1;padding:12px;border:none;border-radius:8px;font-size:15px;cursor:pointer}
-.modal-actions .cancel{background:var(--surface2);color:var(--text)}
-.modal-actions .confirm{background:var(--red);color:#fff}
-.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 20px;z-index:200;animation:slideUp .3s}
-@keyframes slideUp{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translate(-50%,0)}}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
-.loadwrap{text-align:center;padding:70px 20px}
-.hearts{font-size:34px;animation:beat 1s ease infinite}
-@keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.22)}}
-.errwrap{text-align:center;padding:60px 18px;max-width:420px;margin:0 auto}
-.errwrap .big{font-size:46px}
-.errwrap p{color:var(--text2);margin:10px 0 18px;font-size:14px}
-.hint{font-size:12px;color:var(--text3);margin-top:10px}
-.emptylist{text-align:center;padding:50px 16px;color:var(--text2)}
-.emptylist .big{font-size:44px;margin-bottom:10px}
-.chat{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:var(--bg)}
-.chat.on{display:flex}
-.chead{flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:rgba(0,0,0,.95);border-bottom:1px solid var(--line)}
-.chead .ava{width:38px;height:38px;border-radius:50%;overflow:hidden;background:var(--surface2)}
-.chead .ava img{width:100%;height:100%;object-fit:cover}
-.chead .name{font-weight:600}
-.chead .sub{font-size:11px;color:var(--text2)}
-.cbody{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:76%;padding:10px 12px;border-radius:16px;font-size:14px;line-height:1.45;word-break:break-word;white-space:pre-wrap}
-.msg.in{align-self:flex-start;background:var(--surface2);border-bottom-left-radius:6px}
-.msg.out{align-self:flex-end;background:linear-gradient(90deg,#ff6b9d,#c44569);border-bottom-right-radius:6px}
-.msg .t{display:block;font-size:10px;opacity:.6;margin-top:4px}
-.cfoot{flex:0 0 auto;display:flex;gap:8px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:rgba(0,0,0,.95);border-top:1px solid var(--line)}
-.cfoot input{flex:1;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;color:var(--text);font-size:15px}
-.cfoot button{width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:18px;cursor:pointer}
+  :root { 
+    --bg: var(--tg-theme-bg-color, #0f0f0f); 
+    --surface: var(--tg-theme-secondary-bg-color, #1a1a1a);
+    --text: var(--tg-theme-text-color, #fff); 
+    --text2: var(--tg-theme-hint-color, #a0a0a0);
+    --pink: #ff6b9d; 
+    --line: var(--tg-theme-hint-color, rgba(255,255,255,0.1));
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 20px; }
+  .screen.active { display: block; }
+  
+  #landing { text-align: center; padding-top: 100px; }
+  #landing h1 { font-size: 42px; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; color: transparent; margin-bottom: 20px; }
+  .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
+  .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
+  
+  .card-stack { position: relative; height: 100%; max-width: 400px; margin: 0 auto; }
+  .card { position: absolute; inset: 0; background: var(--surface); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+  .card img { width: 100%; height: 70%; object-fit: cover; }
+  .card-info { padding: 20px; }
+  .card-info h2 { font-size: 28px; margin-bottom: 10px; }
+  .actions { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; gap: 20px; }
+  .act-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; color: #fff; }
+  .act-btn.skip { background: #ff4757; }
+  .act-btn.like { background: #2ed573; }
+
+  .nav { display: flex; justify-content: space-around; background: var(--surface); padding: 15px; border-top: 1px solid var(--line); }
+  .nav button { background: none; border: none; color: var(--text2); font-size: 14px; cursor: pointer; }
+  .nav button.active { color: var(--pink); font-weight: bold; }
+
+  .form-group { margin-bottom: 15px; }
+  .form-group label { display: block; color: var(--text2); margin-bottom: 5px; font-size: 14px; }
+  .form-group input, .form-group textarea { width: 100%; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--text); }
+  
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-box { background: var(--surface); border-radius: 12px; padding: 12px; text-align: center; }
+  .stat-box b { display: block; font-size: 22px; color: var(--pink); }
+  .stat-box span { font-size: 11px; color: var(--text2); }
+  
+  .match-item { background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .match-ava { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; }
+  .match-ava img { width: 100%; height: 100%; object-fit: cover; }
+  
+  .chat-container { display: flex; flex-direction: column; height: 100%; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 14px; }
+  .message { max-width: 76%; padding: 10px 12px; border-radius: 16px; margin: 8px 0; }
+  .message.sent { background: var(--pink); align-self: flex-end; }
+  .message.received { background: var(--surface); }
+  .chat-input { display: flex; gap: 8px; padding: 10px; background: var(--surface); }
+  .chat-input input { flex: 1; padding: 12px; border-radius: 20px; border: none; background: var(--bg); color: var(--text); }
+  .chat-input button { width: 46px; height: 46px; border-radius: 50%; border: none; background: var(--pink); color: #fff; cursor: pointer; }
 </style>
 </head>
 <body>
 
-<header class="top">
-  <div class="logo">💘 LoveDive</div>
-  <div class="sp"></div>
-</header>
+<div id="landing" class="screen active">
+  <h1>💘 LoveDive</h1>
+  <p style="color: var(--text2); margin-bottom: 40px;">Найди свою половинку</p>
+  <button class="btn btn-primary" onclick="startApp()">Начать</button>
+</div>
 
-<main>
-  <div id="s-load" class="screen active"><div class="loadwrap"><div class="hearts">💘</div><p style="margin-top:12px;color:var(--text2)" id="loadmsg">Подключение…</p></div></div>
-  <div id="s-err" class="screen"><div class="errwrap"><div class="big">💔</div><h2>Не удалось подключиться</h2><p id="errmsg"></p><button class="btn-primary" id="retrybtn" style="max-width:240px;margin:0 auto">Попробовать снова</button><p class="hint">Вне VK вход работает при ALLOW_DEV=true в Render.</p></div></div>
-  <div id="s-feed" class="screen"><div class="stack" id="stack"></div></div>
-  <div id="s-matches" class="screen"><div class="match-list" id="matchList"></div></div>
-  <div id="s-profile" class="screen">
-    <div class="profile-form">
-      <h2 style="margin-bottom:20px">👤 Профиль</h2>
+<div id="app" style="display:none; flex-direction:column; height:100%;">
+  <main style="flex:1; overflow:hidden; position:relative;">
+    <div id="feed" class="screen active">
+      <div class="card-stack" id="stack"></div>
+    </div>
+    <div id="profile" class="screen">
+      <h2 style="margin-bottom:20px;">Мой профиль</h2>
       <div class="stats">
-        <div class="stat"><b id="st-likes">0</b><span>симпатий</span></div>
-        <div class="stat"><b id="st-recv">0</b><span>вас лайкнули</span></div>
-        <div class="stat"><b id="st-match">0</b><span>пар</span></div>
-      </div>
-      <div class="form-group">
-        <label>Фото (до 6)</label>
-        <div class="phgrid" id="p-photos"></div>
-        <input type="file" id="phfile" accept="image/*" style="display:none">
+        <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
+        <div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
+        <div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
       </div>
       <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
       <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
       <div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
-      <div class="form-group"><label>Ваш пол</label><div class="chips-row" id="p-gender"><button class="chip-btn" data-v="female">👩 Девушка</button><button class="chip-btn" data-v="male">👨 Парень</button></div></div>
-      <div class="form-group"><label>Кого ищем</label><div class="chips-row" id="p-looking"><button class="chip-btn" data-v="female">👩 Девушек</button><button class="chip-btn" data-v="male">👨 Парней</button><button class="chip-btn on" data-v="all">✨ Всех</button></div></div>
+      <div class="form-group"><label>Ваш пол</label>
+        <select id="p-gender" style="width:100%;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);">
+          <option value="">Выберите</option>
+          <option value="female">Девушка</option>
+          <option value="male">Парень</option>
+        </select>
+      </div>
       <div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
-      <div class="form-group"><label>Интересы</label><div class="chips-row" id="p-interests"></div></div>
-      <button class="btn-primary" id="saveBtn">💾 Сохранить анкету</button>
-      <button class="btn-danger" id="deleteBtn">Удалить анкету</button>
+      <button class="btn btn-primary" onclick="saveProfile()" style="width:100%;">Сохранить</button>
     </div>
-  </div>
-</main>
-
-<nav class="nav">
-  <button class="nav-item on" data-screen="feed"><span class="icon">💘</span><span>Анкеты</span></button>
-  <button class="nav-item" data-screen="matches"><span class="icon">💬</span><span>Пары</span></button>
-  <button class="nav-item" data-screen="profile"><span class="icon">👤</span><span>Профиль</span></button>
-</nav>
-
-<div class="chat" id="chat">
-  <div class="chead">
-    <button class="chip-btn" id="ch-back" style="padding:6px 12px">←</button>
-    <div class="ava" id="ch-ava"></div>
-    <div>
-      <div class="name" id="ch-name"></div>
-      <div class="sub">пара в LoveDive</div>
+    <div id="matches" class="screen">
+      <h2 style="margin-bottom:20px;">Пары</h2>
+      <div id="matches-list"></div>
     </div>
-  </div>
-  <div class="cbody" id="cbody"></div>
-  <div class="cfoot">
-    <input id="ch-input" placeholder="Сообщение…" maxlength="1000">
-    <button id="ch-send">➤</button>
-  </div>
-</div>
-
-<div class="modal" id="deleteModal">
-  <div class="modal-box">
-    <h3>Удалить анкету?</h3>
-    <p>Профиль исчезнет из ленты. Пары и переписка сохранятся.</p>
-    <div class="modal-actions">
-      <button class="cancel" id="cancelDelete">Отмена</button>
-      <button class="confirm" id="confirmDelete">Удалить</button>
+    <div id="chat" class="screen">
+      <div class="chat-container">
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input">
+          <input id="chat-input" placeholder="Сообщение...">
+          <button onclick="sendMessage()">➤</button>
+        </div>
+      </div>
     </div>
-  </div>
+  </main>
+
+  <nav class="nav">
+    <button onclick="showScreen('feed')" id="nav-feed" class="active">Анкеты</button>
+    <button onclick="showScreen('matches')" id="nav-matches">Пары</button>
+    <button onclick="showScreen('profile')" id="nav-profile">Профиль</button>
+  </nav>
 </div>
 
 <script>
-'use strict';
-const $=id=>document.getElementById(id);
-const INTERESTS=['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе','Путешествия','Музыка','Спорт','Книги','Кино'];
-const IEMO={'Концерты и шоу':'🎆','Рестораны':'🍽️','Флористика':'💐','Прогулки':'🚶','Кофе':'☕','Путешествия':'✈️','Музыка':'🎵','Спорт':'🏃','Книги':'📚','Кино':'🎬'};
-const params=new URLSearchParams(location.search);
-try{new URLSearchParams(location.hash.replace(/^#/,'')).forEach((v,k)=>params.set(k,v));}catch(e){}
-const isVK=params.has('vk_app_id');
-let token=null,me=null,cards=[],unreadMap={},photoIdx=0,pPhotos=[];
-let chatWith=null,chatTimer=null;
-let demoMatches=[];
-try{demoMatches=JSON.parse(localStorage.getItem('ld_demo_matches')||'[]');}catch(e){}
+const tg = window.Telegram.WebApp;
+tg.expand();
 
-const DEMO=[
-  {vk_id:-1,name:'Анастасия',age:33,city:'Евпатория',bio:'Люблю концерты и хорошие рестораны',interests:['Концерты и шоу','Рестораны','Флористика','Прогулки','Кофе'],photos:['https://picsum.photos/seed/anastasia1/800/1000','https://picsum.photos/seed/anastasia2/800/1000','https://picsum.photos/seed/anastasia3/800/1000'],looking:'serious',gender:'female',mutual:true},
-  {vk_id:-2,name:'Марк',age:27,city:'Санкт-Петербург',bio:'Гитарист и повар',interests:['Музыка','Кино','Рестораны'],photos:['https://picsum.photos/seed/mark1/800/1000','https://picsum.photos/seed/mark2/800/1000','https://picsum.photos/seed/mark3/800/1000'],looking:'all',gender:'male',mutual:false},
-  {vk_id:-3,name:'Соня',age:22,city:'Казань',bio:'Архитектор, рисую города будущего',interests:['Фото','Книги','Путешествия'],photos:['https://picsum.photos/seed/sonya1/800/1000','https://picsum.photos/seed/sonya2/800/1000','https://picsum.photos/seed/sonya3/800/1000'],looking:'all',gender:'female',mutual:false},
-  {vk_id:-4,name:'Тимур',age:29,city:'Москва',bio:'Бег по утрам, фантастика по вечерам',interests:['Спорт','Книги','Кофе'],photos:['https://picsum.photos/seed/timur1/800/1000','https://picsum.photos/seed/timur2/800/1000'],looking:'all',gender:'male',mutual:true},
-  {vk_id:-5,name:'Ева',age:26,city:'Екатеринбург',bio:'Танцую contemporary, снимаю на плёнку',interests:['Флористика','Путешествия','Прогулки'],photos:['https://picsum.photos/seed/eva1/800/1000','https://picsum.photos/seed/eva2/800/1000','https://picsum.photos/seed/eva3/800/1000'],looking:'serious',gender:'female',mutual:false},
-  {vk_id:-6,name:'Даня',age:25,city:'Новосибирск',bio:'Разработчик днём, диджей ночью',interests:['Музыка','Кино','Кофе'],photos:['https://picsum.photos/seed/danya1/800/1000','https://picsum.photos/seed/danya2/800/1000'],looking:'all',gender:'male',mutual:false}
+let token = null;
+let me = null;
+let cards = [];
+let matches = [];
+let currentChat = null;
+
+const DEMO = [
+  { tg_id: -1, name: 'Анна', age: 25, city: 'Москва', bio: 'Люблю кофе', interests: ['Кофе'], photos: ['https://picsum.photos/seed/anna1/800/1000'], gender: 'female' },
+  { tg_id: -2, name: 'Дмитрий', age: 28, city: 'Питер', bio: 'Фотограф', interests: ['Фото'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], gender: 'male' }
 ];
 
-function applyTheme(scheme){
-  if(scheme==='dark')document.body.classList.add('dark');
-  else if(scheme==='bright')document.body.classList.remove('dark');
-  else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches)document.body.classList.add('dark');
-  else document.body.classList.remove('dark');
-}
-function initTheme(){
-  if(isVK&&window.vkBridge&&!window.__bridgeFailed){
-    vkBridge.send('VKWebAppGetLaunchParams').then(p=>{if(p&&p.scheme)applyTheme(p.scheme);}).catch(()=>{});
-    window.addEventListener('message',e=>{try{const d=typeof e.data==='string'?JSON.parse(e.data):e.data;if(d&&d.type==='vk-connect'&&d.payload&&d.payload.scheme)applyTheme(d.payload.scheme);}catch(err){}});
-  }else{applyTheme(null);if(window.matchMedia)window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',e=>applyTheme(e.matches?'dark':'bright'));}
-}
-initTheme();
-
-function switchScreen(name){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  $('s-'+name).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('on',n.dataset.screen===name));
-  if(name==='matches')loadMatches();
-  if(name==='profile')renderProfile();
-}
-document.querySelectorAll('.nav-item').forEach(btn=>btn.onclick=()=>switchScreen(btn.dataset.screen));
-
-async function api(path,opts={}){
-  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),15000);
-  opts.headers=Object.assign({'Content-Type':'application/json'},opts.headers||{},token?{Authorization:'Bearer '+token}:{});
-  opts.signal=ctl.signal;
-  try{const r=await fetch(path,opts);const txt=await r.text();let d={};try{d=JSON.parse(txt);}catch(e){}if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}finally{clearTimeout(t);}
+async function api(path, opts = {}) {
+  opts.headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) };
+  const r = await fetch(path, opts);
+  const txt = await r.text();
+  let d = {};
+  try { d = JSON.parse(txt); } catch (e) {}
+  if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+  return d;
 }
 
-function showToast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
-
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-
-// ===== Инициализация формы профиля СРАЗУ при загрузке =====
-function initProfileForm(){
-  // Обработчики для "Ваш пол" — работают всегда, даже без me
-  document.querySelectorAll('#p-gender .chip-btn').forEach(btn=>{
-    btn.onclick=()=>{
-      document.querySelectorAll('#p-gender .chip-btn').forEach(b=>b.classList.remove('on'));
-      btn.classList.add('on');
-    };
-  });
-  // Обработчики для "Кого ищем"
-  document.querySelectorAll('#p-looking .chip-btn').forEach(btn=>{
-    btn.onclick=()=>{
-      document.querySelectorAll('#p-looking .chip-btn').forEach(b=>b.classList.remove('on'));
-      btn.classList.add('on');
-    };
-  });
-  // Рендер интересов СРАЗУ
-  renderInterests([]);
-  // Рендер пустой сетки фото
-  pPhotos=[];
-  renderPhotos();
-}
-
-function renderInterests(selected){
-  const sel=new Set(selected||[]);
-  $('p-interests').innerHTML=INTERESTS.map(int=>`<button class="chip-btn${sel.has(int)?' on':''}" data-int="${int}">${IEMO[int]||'✨'} ${int}</button>`).join('');
-  $('p-interests').querySelectorAll('.chip-btn').forEach(b=>{
-    b.onclick=()=>b.classList.toggle('on');
-  });
-}
-
-async function init(){
-  $('s-load').classList.add('active');
-  // Инициализируем форму сразу, чтобы кнопки работали
-  initProfileForm();
-  try{
-    if(isVK&&window.vkBridge&&!window.__bridgeFailed){try{await Promise.race([vkBridge.send('VKWebAppInit'),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),2500))]);}catch(e){}}
-    const q={};params.forEach((v,k)=>q[k]=v);
-    const a=await api('/api/auth',{method:'POST',body:JSON.stringify(q)});
-    if(!a.token)throw new Error('auth: '+JSON.stringify(a));
-    token=a.token;
-    const d=await api('/api/init',{method:'POST'});
-    me=d.profile;
-    if(!me){switchScreen('profile');return;}
-    switchScreen('feed');
-    loadFeed();
-    loadUnread();
-  }catch(e){
-    $('errmsg').textContent=e.message==='Failed to fetch'?'Сервер недоступен. Подождите пробуждения Render.':(e.message||'Ошибка подключения');
-    $('s-err').classList.add('active');$('s-load').classList.remove('active');
-  }
-}
-
-async function loadFeed(){
-  try{
-    const d=await api('/api/feed');
-    cards=d.cards.length?d.cards.map(c=>({...c,profile:c.profile})):DEMO.map(c=>({...c,demo:true,profile:c}));
-    renderStack();
-  }catch(e){cards=DEMO.map(c=>({...c,demo:true,profile:c}));renderStack();}
-}
-
-function renderStack(){
-  photoIdx=0;
-  const stack=$('stack');stack.innerHTML='';
-  if(!cards.length){stack.innerHTML='<div class="emptylist"><div class="big">🌙</div>Анкеты закончились</div>';return;}
-  for(let i=Math.min(2,cards.length-1);i>=0;i--){
-    const card=document.createElement('div');
-    card.className='card'+(i>0?' back'+i:'');
-    card.innerHTML=renderCard(cards[i]);
-    stack.appendChild(card);
-    if(i===0)attachCardEvents(card,cards[i]);
-  }
-}
-
-function activity(c){
-  const p=c.profile||c;
-  const was=p.gender==='male'?'Был':'Была';
-  if(c.demo)return was+' сегодня';
-  if(!c.last_active)return 'Недавно';
-  const d=Math.floor((Date.now()-new Date(c.last_active).getTime())/86400000);
-  if(d<=0)return was+' сегодня';
-  if(d===1)return was+' вчера';
-  return was+' '+d+' дн. назад';
-}
-
-function renderCard(card){
-  const p=card.profile||card;
-  const isMobile=window.innerWidth<900;
-  const phs=p.photos||[];
-  const photo=phs[0]||'https://via.placeholder.com/800x1000/222/888?text=LoveDive';
-  const name=p.name||'Аноним';
-  const age=p.age||'';
-  const city=p.city||'';
-  const interests=p.interests||[];
-
-  let bars='';
-  if(phs.length>1){
-    bars='<div class="story-bars">'+phs.map((_,i)=>`<div class="story-bar"><div class="story-fill" style="width:${i<=photoIdx?'100%':'0%'}"></div></div>`).join('')+'</div>';
-  }
-
-  let html=`<div class="photo-wrap"><img src="${photo}" alt="${name}"><div class="gradient"></div>${bars}<div class="badges"><span class="badge-pill"><span class="dot"></span>${activity(card)}</span>${city?`<span class="badge-pill">📍 ${city}</span>`:''}</div>`;
-
-  if(isMobile){
-    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="interests-label">✨ Интересы</div><div class="interests-chips">${interests.slice(0,3).map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div>`;
-  }
-  html+=`</div>`;
-
-  if(!isMobile){
-    html+=`<div class="info-overlay"><div class="name-row"><h2>${name}${age?', '+age:''}</h2></div><div class="info-section"><h3>Интересы</h3><div class="interests-chips">${interests.map((int,i)=>`<span class="chip${i===0?' hot':''}">${IEMO[int]||'✨'} ${int}</span>`).join('')}</div></div></div>`;
-  }
-
-  html+=`<div class="actions"><button class="act-btn red" data-action="skip">✕</button><button class="act-btn blue" data-action="like">♡</button></div>`;
-  return html;
-}
-
-function updateStoryUI(cardEl,phs){
-  const img=cardEl.querySelector('.photo-wrap img');
-  if(img)img.src=phs[photoIdx];
-  cardEl.querySelectorAll('.story-fill').forEach((f,i)=>{f.style.width=i<=photoIdx?'100%':'0%';});
-}
-
-function attachCardEvents(cardEl,card){
-  cardEl.querySelectorAll('.act-btn').forEach(btn=>{
-    btn.onclick=e=>{e.stopPropagation();handleAction(btn.dataset.action,card,cardEl);};
-  });
-  let drag=null;
-  const handle=cardEl.querySelector('.photo-wrap');
-  handle.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.act-btn'))return;
-    drag={x:e.clientX,dx:0,moved:false};
-    try{handle.setPointerCapture(e.pointerId);}catch(err){}
-    cardEl.style.transition='none';
-  });
-  handle.addEventListener('pointermove',e=>{
-    if(!drag)return;
-    drag.dx=e.clientX-drag.x;
-    drag.moved=Math.abs(drag.dx)>8;
-    if(drag.moved)cardEl.style.transform=`translate(${drag.dx}px,0) rotate(${drag.dx*.05}deg)`;
-  });
-  handle.addEventListener('pointerup',e=>{
-    if(!drag)return;
-    const dx=drag.dx,moved=drag.moved;
-    const rect=cardEl.getBoundingClientRect();
-    const rel=(e.clientX-rect.left)/rect.width;
-    drag=null;
-    if(moved){
-      if(dx>90)handleAction('like',card,cardEl);
-      else if(dx<-90)handleAction('skip',card,cardEl);
-      else{cardEl.style.transition='transform .3s';cardEl.style.transform='';}
-    }else{
-      const phs=(card.profile||card).photos||[];
-      if(phs.length>1){
-        photoIdx=rel>0.5?Math.min(photoIdx+1,phs.length-1):Math.max(photoIdx-1,0);
-        updateStoryUI(cardEl,phs);
-      }
-    }
-  });
-  handle.addEventListener('pointercancel',()=>{drag=null;cardEl.style.transition='transform .3s';cardEl.style.transform='';});
-}
-
-async function handleAction(action,card,el){
-  if(action==='like'||action==='skip'){
-    if(el){el.style.transition='transform .28s,opacity .28s';el.style.transform=`translate(${action==='like'?600:-600}px,-40px) rotate(${action==='like'?18:-18}deg)`;el.style.opacity=0;}
-    setTimeout(async()=>{
-      const i=cards.indexOf(card);if(i>-1)cards.splice(i,1);
-      photoIdx=0;
-      if(!card.demo){
-        try{
-          const r=await api('/api/swipe',{method:'POST',body:JSON.stringify({to_vk_id:card.vk_id,type:action})});
-          if(r.isMatch)showMatch(card);
-        }catch(e){}
-      }else if(action==='like'){
-        if(Math.random()<0.5){
-          demoMatches.unshift({vk_id:card.vk_id,profile:card,created_at:new Date().toISOString(),demo:true});
-          try{localStorage.setItem('ld_demo_matches',JSON.stringify(demoMatches));}catch(e){}
-          showMatch(card);
-        }
-      }
-      renderStack();
-    },el?260:0);
-  }
-}
-
-function showMatch(card){
-  const p=card.profile||card;
-  const mp=me||{};
-  const avaP=(p.photos&&p.photos[0])||'';
-  const avaM=(mp.photos&&mp.photos[0])||'';
+async function startApp() {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
   
-  const modal=document.createElement('div');
-  modal.style.cssText='position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);animation:fadeIn .3s';
-  modal.innerHTML=`
-    <div style="background:var(--surface);border-radius:24px;padding:32px 24px;max-width:340px;width:90%;text-align:center;animation:pop .4s">
-      <div style="display:flex;justify-content:center;gap:12px;margin-bottom:20px">
-        <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #ff6b9d;background:var(--surface2)">${avaM?`<img src="${avaM}" style="width:100%;height:100%;object-fit:cover">`:''}</div>
-        <div style="width:80px;height:80px;border-radius:50%;overflow:hidden;border:3px solid #ff6b9d;background:var(--surface2)">${avaP?`<img src="${avaP}" style="width:100%;height:100%;object-fit:cover">`:''}</div>
-      </div>
-      <div style="font-size:28px;font-weight:700;background:linear-gradient(90deg,#ff6b9d,#c44569);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px">Взаимная симпатия!</div>
-      <div style="color:var(--text2);font-size:15px;margin-bottom:24px">${mp.name||'Вы'} и ${p.name} понравились друг другу</div>
-      ${card.demo?'<div style="color:var(--text3);font-size:12px;margin-bottom:16px">✨ Демо-анкета</div>':''}
-      <button id="match-close" style="width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#ff6b9d,#c44569);color:#fff;font-size:16px;font-weight:600;cursor:pointer">Продолжить листать</button>
+  try {
+    const initData = tg.initData || '';
+    const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData }) });
+    token = authData.token;
+    
+    const initData2 = await api('/api/init', { method: 'POST' });
+    me = initData2.profile;
+    
+    if (!me) {
+      showScreen('profile');
+    } else {
+      showScreen('feed');
+      loadFeed();
+    }
+  } catch (e) {
+    alert('Ошибка: ' + e.message);
+  }
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + name).classList.add('active');
+  
+  if (name === 'matches') loadMatches();
+  if (name === 'profile') renderProfile();
+}
+
+async function loadFeed() {
+  try {
+    const d = await api('/api/feed');
+    cards = d.cards.length ? d.cards : DEMO.map(c => ({ ...c, demo: true }));
+    renderStack();
+  } catch (e) {
+    cards = DEMO.map(c => ({ ...c, demo: true }));
+    renderStack();
+  }
+}
+
+function renderStack() {
+  const stack = document.getElementById('stack');
+  stack.innerHTML = '';
+  
+  if (cards.length === 0) {
+    stack.innerHTML = '<div style="text-align:center;padding:50px;color:var(--text2);">Анкеты закончились</div>';
+    return;
+  }
+  
+  const card = cards[0];
+  const p = card.profile || card;
+  const photo = (p.photos && p.photos[0]) || 'https://via.placeholder.com/400x500';
+  
+  const cardEl = document.createElement('div');
+  cardEl.className = 'card';
+  cardEl.innerHTML = `
+    <img src="${photo}" alt="${p.name}">
+    <div class="card-info">
+      <h2>${p.name}, ${p.age}</h2>
+      <p>📍 ${p.city}</p>
+      <p>${p.bio}</p>
+    </div>
+    <div class="actions">
+      <button class="act-btn skip" onclick="skipCard()">✕</button>
+      <button class="act-btn like" onclick="likeCard()">♡</button>
     </div>
   `;
-  document.body.appendChild(modal);
-  modal.querySelector('#match-close').onclick=()=>modal.remove();
-  setTimeout(()=>modal.remove(),6000);
+  stack.appendChild(cardEl);
 }
 
-function openChat(m){
-  chatWith=m;
-  const p=m.profile||m;
-  $('ch-name').textContent=p.name||'Аноним';
-  const ava=$('ch-ava');
-  const ph=(p.photos&&p.photos[0])||'';
-  ava.innerHTML=ph?`<img src="${ph}">`:'';
-  $('chat').classList.add('on');
-  loadMsgs();
-  clearInterval(chatTimer);
-  chatTimer=setInterval(loadMsgs,4000);
-  $('ch-input').focus();
-}
-function closeChat(){
-  chatWith=null;clearInterval(chatTimer);
-  $('chat').classList.remove('on');
-  loadMatches();
-}
-$('ch-back').onclick=closeChat;
-
-async function loadMsgs(){
-  if(!chatWith)return;
-  try{
-    const d=await api('/api/messages?with='+chatWith.vk_id);
-    const list=d.messages||[];
-    const b=$('cbody');
-    b.innerHTML=list.length?list.map(m=>`<div class="msg ${m.from_vk_id===me.vk_id?'out':'in'}">${esc(m.text)}<span class="t">${new Date(m.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span></div>`).join('')
-      :'<div class="emptylist"><div class="big">💬</div>Напишите первое сообщение!</div>';
-    b.scrollTop=b.scrollHeight;
-    await api('/api/messages/read',{method:'POST',body:JSON.stringify({with:chatWith.vk_id})});
-  }catch(e){}
+async function skipCard() {
+  if (cards.length === 0) return;
+  const card = cards[0];
+  if (!card.demo) {
+    try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'skip' }) }); } catch (e) {}
+  }
+  cards.shift();
+  renderStack();
 }
 
-async function sendMsg(){
-  const t=$('ch-input').value.trim();
-  if(!t||!chatWith)return;
-  $('ch-input').value='';
-  try{
-    await api('/api/messages',{method:'POST',body:JSON.stringify({to_vk_id:chatWith.vk_id,text:t})});
-    loadMsgs();
-  }catch(e){showToast('Не удалось отправить');}
-}
-$('ch-send').onclick=sendMsg;
-$('ch-input').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
-
-async function loadMatches(){
-  try{
-    const d=await api('/api/matches');
-    const realMatches=d.matches||[];
-    const allMatches=[...realMatches,...demoMatches];
-    const list=$('matchList');
-    list.innerHTML=allMatches.length?allMatches.map((m,i)=>{const p=m.profile||{};const ph=(p.photos&&p.photos[0])||'';return `<div class="match-item" data-i="${i}"><div class="match-ava">${ph?`<img src="${ph}">`:''}</div><div class="match-info"><div class="name">${p.name||'Аноним'}${p.age?', '+p.age:''}</div><div class="city">📍 ${p.city||''}${m.demo?' · демо':''}</div></div>${unreadMap[m.vk_id]?'<div class="unread-dot"></div>':''}</div>`;}).join(''):'<div class="emptylist"><div class="big">💌</div>Пока нет пар</div>';
-    list.querySelectorAll('.match-item').forEach((el,i)=>{el.onclick=()=>openChat(allMatches[i]);});
-  }catch(e){$('matchList').innerHTML='<div class="emptylist">Ошибка загрузки</div>';}
+async function likeCard() {
+  if (cards.length === 0) return;
+  const card = cards[0];
+  if (!card.demo) {
+    try {
+      const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
+      if (r.isMatch) {
+        tg.showAlert('💘 Взаимная симпатия!');
+        loadMatches();
+      }
+    } catch (e) {}
+  } else {
+    if (Math.random() < 0.5) {
+      tg.showAlert('💘 Взаимная симпатия!');
+    }
+  }
+  cards.shift();
+  renderStack();
 }
 
-async function loadUnread(){try{const d=await api('/api/unread');unreadMap={};(d.unread||[]).forEach(r=>unreadMap[r.from_vk_id]=r.n);}catch(e){}}
-
-function renderPhotos(){
-  $('p-photos').innerHTML=pPhotos.map((u,i)=>`<div class="phitem"><img src="${u}"><button data-i="${i}" title="Убрать">✕</button></div>`).join('')+(pPhotos.length<6?'<button class="phadd" id="phadd" title="Добавить фото">+</button>':'');
-  $('p-photos').querySelectorAll('.phitem button').forEach(b=>b.onclick=()=>{pPhotos.splice(+b.dataset.i,1);renderPhotos();});
-  const add=$('phadd');if(add)add.onclick=()=>$('phfile').click();
-}
-
-$('phfile').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  if(!f.type.startsWith('image/'))return showToast('Выберите изображение');
-  const fr=new FileReader();
-  fr.onload=()=>{
-    const img=new Image();
-    img.onload=()=>{
-      const max=1280;let w=img.width,h=img.height;
-      if(w>max||h>max){const k=max/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k);}
-      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
-      cv.getContext('2d').drawImage(img,0,0,w,h);
-      const url=cv.toDataURL('image/jpeg',0.82);
-      if(url.length>1500000)return showToast('Фото слишком большое (макс ~1.5 МБ)');
-      pPhotos.push(url);renderPhotos();showToast('Фото добавлено 📸');
-    };
-    img.onerror=()=>showToast('Не удалось прочитать файл');
-    img.src=fr.result;
-  };
-  fr.readAsDataURL(f);
-  e.target.value='';
-};
-
-function renderProfile(){
-  // Рендерим форму всегда, даже если me=null
-  const p=me||{};
-  $('p-name').value=p.name||'';$('p-age').value=p.age||'';$('p-city').value=p.city||'';$('p-bio').value=p.bio||'';
-  pPhotos=(p.photos||[]).slice(0,6);
-  renderPhotos();
-  
-  // Обновляем выделение пола
-  const gender=p.gender||null;
-  document.querySelectorAll('#p-gender .chip-btn').forEach(b=>{
-    b.classList.toggle('on',b.dataset.v===gender);
-  });
-  // Обновляем выделение "кого ищем"
-  const looking=p.looking||'all';
-  document.querySelectorAll('#p-looking .chip-btn').forEach(b=>{
-    b.classList.toggle('on',b.dataset.v===looking);
-  });
-  // Обновляем интересы
-  renderInterests(p.interests||[]);
-  
-  // Загружаем статистику если есть токен
-  if(token){
-    api('/api/stats').then(s=>{
-      $('st-likes').textContent=s.likes||0;
-      $('st-recv').textContent=s.received||0;
-      $('st-match').textContent=(s.matches||0)+demoMatches.length;
-    }).catch(()=>{});
+async function loadMatches() {
+  try {
+    const d = await api('/api/matches');
+    matches = d.matches || [];
+    renderMatches();
+  } catch (e) {
+    matches = [];
+    renderMatches();
   }
 }
 
-$('saveBtn').onclick=async()=>{
-  const genderBtn=document.querySelector('#p-gender .chip-btn.on');
-  const lookingBtn=document.querySelector('#p-looking .chip-btn.on');
-  const profile={
-    name:$('p-name').value.trim(),
-    age:+$('p-age').value,
-    city:$('p-city').value.trim(),
-    bio:$('p-bio').value.trim(),
-    gender:genderBtn?genderBtn.dataset.v:null,
-    looking:lookingBtn?lookingBtn.dataset.v:'all',
-    interests:Array.from(document.querySelectorAll('#p-interests .chip-btn.on')).map(b=>b.dataset.int),
-    photos:pPhotos
+function renderMatches() {
+  const list = document.getElementById('matches-list');
+  if (matches.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:50px;color:var(--text2);">Пока нет пар</div>';
+    return;
+  }
+  
+  list.innerHTML = matches.map(m => {
+    const p = m.profile || {};
+    const photo = (p.photos && p.photos[0]) || '';
+    return `
+      <div class="match-item" onclick="openChat(${m.tg_id})">
+        <div class="match-ava">${photo ? `<img src="${photo}">` : ''}</div>
+        <div>
+          <div style="font-weight:600;">${p.name}, ${p.age}</div>
+          <div style="font-size:13px;color:var(--text2);">📍 ${p.city}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openChat(tg_id) {
+  currentChat = tg_id;
+  showScreen('chat');
+  await loadMessages();
+}
+
+async function loadMessages() {
+  if (!currentChat) return;
+  try {
+    const d = await api('/api/messages?with=' + currentChat);
+    const messages = d.messages || [];
+    const container = document.getElementById('chat-messages');
+    container.innerHTML = messages.map(m => 
+      `<div class="message ${m.from_tg_id === me.tg_id ? 'sent' : 'received'}">${m.text}</div>`
+    ).join('');
+    container.scrollTop = container.scrollHeight;
+    await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat }) });
+  } catch (e) {}
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || !currentChat) return;
+  
+  try {
+    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat, text }) });
+    input.value = '';
+    loadMessages();
+  } catch (e) {
+    tg.showAlert('Ошибка отправки');
+  }
+}
+
+function renderProfile() {
+  if (!me) return;
+  const p = me;
+  document.getElementById('p-name').value = p.name || '';
+  document.getElementById('p-age').value = p.age || '';
+  document.getElementById('p-city').value = p.city || '';
+  document.getElementById('p-gender').value = p.gender || '';
+  document.getElementById('p-bio').value = p.bio || '';
+  
+  api('/api/stats').then(s => {
+    document.getElementById('st-likes').textContent = s.likes || 0;
+    document.getElementById('st-recv').textContent = s.received || 0;
+    document.getElementById('st-match').textContent = s.matches || 0;
+  }).catch(() => {});
+}
+
+async function saveProfile() {
+  const profile = {
+    name: document.getElementById('p-name').value,
+    age: parseInt(document.getElementById('p-age').value),
+    city: document.getElementById('p-city').value,
+    gender: document.getElementById('p-gender').value,
+    bio: document.getElementById('p-bio').value
   };
-  if(!profile.name||!profile.age||!profile.gender)return showToast('Заполните имя, возраст и пол');
-  try{
-    await api('/api/save-profile',{method:'POST',body:JSON.stringify({profile})});
-    me=profile;
-    showToast('Анкета сохранена ✓');
-    switchScreen('feed');
+  
+  if (!profile.name || !profile.age || !profile.gender) {
+    tg.showAlert('Заполните имя, возраст и пол');
+    return;
+  }
+  
+  try {
+    await api('/api/save-profile', { method: 'POST', body: JSON.stringify({ profile }) });
+    me = profile;
+    tg.showAlert('Профиль сохранён!');
+    showScreen('feed');
     loadFeed();
-  }catch(e){showToast('Ошибка сохранения: '+(e.message||'').slice(0,60));}
-};
+  } catch (e) {
+    tg.showAlert('Ошибка сохранения');
+  }
+}
 
-$('deleteBtn').onclick=()=>$('deleteModal').classList.add('on');
-$('cancelDelete').onclick=()=>$('deleteModal').classList.remove('on');
-$('confirmDelete').onclick=async()=>{
-  try{
-    await api('/api/me',{method:'DELETE'});
-    me=null;
-    $('deleteModal').classList.remove('on');
-    switchScreen('profile');
-    showToast('Анкета удалена');
-  }catch(e){showToast('Ошибка удаления');}
-};
-
-$('retrybtn').onclick=init;
-
-setTimeout(()=>{if($('s-load').classList.contains('active')){$('errmsg').textContent='Сервер не отвечает. Возможно, Render просыпается.';$('s-err').classList.add('active');$('s-load').classList.remove('active');}},15000);
-
-init();
+document.getElementById('chat-input').addEventListener('keypress', e => {
+  if (e.key === 'Enter') sendMessage();
+});
 </script>
 </body>
 </html>
