@@ -173,9 +173,36 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
 let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = -1, lastMaxMsgId = 0;
+let currentMsgs = [];
 let chatRetryCount = 0;
 
-// 🔧 ТАЙМАУТ 30 СЕКУНД + АВТО-РЕТРАЙ
+// ⚡ ЛОКАЛЬНЫЙ КЭШ СООБЩЕНИЙ — чат открывается мгновенно
+const CACHE_KEY = 'ld_chat_cache_v1';
+function getChatCache(tgId) {
+  try { const all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); return all[tgId] || null; } catch (e) { return null; }
+}
+function setChatCache(tgId, msgs, maxId) {
+  try {
+    const all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+    all[tgId] = { msgs: msgs.slice(-100), maxId, ts: Date.now() };
+    const keys = Object.keys(all);
+    if (keys.length > 20) {
+      keys.sort((a, b) => (all[a].ts || 0) - (all[b].ts || 0));
+      keys.slice(0, keys.length - 20).forEach(k => delete all[k]);
+    }
+    localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+function renderFullMessages(msgs) {
+  const c = document.getElementById('chat-messages');
+  const partnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
+  const myPhoto = (me?.photos && me.photos[0]) || '';
+  c.innerHTML = msgs.length
+    ? msgs.map(m => renderMessage(m, myPhoto, partnerPhoto)).join('')
+    : '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
+  c.scrollTop = c.scrollHeight;
+}
+
 async function api(path, opts = {}, timeoutMs = 30000) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
   const controller = new AbortController();
@@ -190,20 +217,15 @@ async function api(path, opts = {}, timeoutMs = 30000) {
   } finally { clearTimeout(timer); }
 }
 
-// 🔧 АВТО-РЕТРАЙ С ЗАДЕРЖКОЙ
 async function apiWithRetry(path, opts = {}, maxRetries = 2) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await api(path, opts);
     } catch (e) {
-      console.log(`⚠️ Попытка ${attempt + 1} не удалась:`, e.message);
+      console.log(`⚠️ Попытка ${attempt + 1}:`, e.message);
       if (attempt < maxRetries) {
-        const delay = 2000 * (attempt + 1);
-        console.log(`⏳ Ждём ${delay}мс и пробуем снова...`);
-        await new Promise(r => setTimeout(r, delay));
-      } else {
-        throw e;
-      }
+        await new Promise(r => setTimeout(r, 2000 * (attempt + 1)));
+      } else { throw e; }
     }
   }
 }
@@ -329,6 +351,19 @@ async function loadMatches() {
     matches = d.matches || [];
     renderMatches();
     updateStats();
+    // ⚡ PREFETCH: заранее грузим переписку первой пары в кэш
+    if (matches.length) {
+      const first = matches[0];
+      const cached = getChatCache(first.tg_id);
+      if (!cached || Date.now() - (cached.ts || 0) > 30000) {
+        api('/api/messages?with=' + first.tg_id).then(d2 => {
+          const msgs = d2.messages || [];
+          const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
+          setChatCache(first.tg_id, msgs, maxId);
+          console.log('⚡ Prefetch готов для', first.tg_id);
+        }).catch(() => {});
+      }
+    }
   } catch (e) { renderMatches(); }
 }
 
@@ -362,7 +397,7 @@ function renderMatches() {
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
-    chatPollingTimer = setInterval(() => loadMessages(false), 2000);
+    chatPollingTimer = setInterval(() => loadMessages(false), 1500);
   }
 }
 
@@ -389,7 +424,6 @@ async function loadUnread() {
   } catch (e) {}
 }
 
-// 🔧 ЗАГРУЗКА С ПРОГРЕСС-БАРОМ И АВТО-РЕТРАЕМ
 function showLoading() {
   chatRetryCount = 0;
   const c = document.getElementById('chat-messages');
@@ -408,47 +442,53 @@ function startProgressAnimation() {
   const fill = document.getElementById('progress-fill');
   const timer = document.getElementById('timer-text');
   if (!fill || !timer) return;
-  
   const interval = setInterval(() => {
     progress += 2;
     if (progress > 95) progress = 95;
     fill.style.width = progress + '%';
-    
     if (progress < 30) timer.textContent = 'Подключение к серверу...';
     else if (progress < 60) timer.textContent = 'Сервер просыпается...';
     else if (progress < 90) timer.textContent = 'Почти готово...';
     else timer.textContent = 'Ожидаем ответа...';
   }, 200);
-  
-  // Сохраняем интервал чтобы остановить при успехе
   window._progressInterval = interval;
 }
 
 function stopProgressAnimation() {
-  if (window._progressInterval) {
-    clearInterval(window._progressInterval);
-    window._progressInterval = null;
-  }
+  if (window._progressInterval) { clearInterval(window._progressInterval); window._progressInterval = null; }
 }
 
 window.retryLoadMessages = function() {
-  console.log('🔄 Retry, attempt:', chatRetryCount + 1);
   chatRetryCount++;
   lastMsgCount = -1;
   lastMaxMsgId = 0;
   loadMessages(true);
 };
 
+// ⚡ МГНОВЕННОЕ ОТКРЫТИЕ ЧАТА ИЗ КЭША
 async function openChat(m) {
   currentChat = m;
-  lastMsgCount = -1;
-  lastMaxMsgId = 0;
   chatRetryCount = 0;
   const p = m.profile || {};
   document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
-  showLoading();
-  showScreen('chat');
-  await loadMessages(true);
+
+  const cached = getChatCache(m.tg_id);
+  if (cached && cached.msgs && cached.msgs.length) {
+    // Показываем кэш мгновенно, синхронизируем в фоне
+    currentMsgs = cached.msgs;
+    lastMsgCount = cached.msgs.length;
+    lastMaxMsgId = cached.maxId || 0;
+    showScreen('chat');
+    renderFullMessages(currentMsgs);
+    loadMessages(false);
+  } else {
+    currentMsgs = [];
+    lastMsgCount = -1;
+    lastMaxMsgId = 0;
+    showLoading();
+    showScreen('chat');
+    await loadMessages(true);
+  }
   startChatPolling();
 }
 
@@ -492,31 +532,26 @@ async function sendMessage() {
   }
 }
 
-// 🔧 УМНАЯ ЗАГРУЗКА С АВТО-РЕТРАЕМ
 async function loadMessages(forceReload = false) {
   if (!currentChat) return;
   const c = document.getElementById('chat-messages');
   if (!c) return;
   if (forceReload) { lastMsgCount = -1; lastMaxMsgId = 0; }
-  
+
   try {
     const url = lastMsgCount === -1
       ? '/api/messages?with=' + currentChat.tg_id
       : '/api/messages/updates?with=' + currentChat.tg_id + '&after=' + lastMaxMsgId;
-    
-    console.log('📨 Запрос:', url, 'попытка:', chatRetryCount);
-    
-    // Используем apiWithRetry для авто-ретрая
+
     const d = await apiWithRetry(url, {}, 2);
     const msgs = d.messages || [];
-    console.log('📨 Получено:', msgs.length);
-    
     stopProgressAnimation();
-    
+
     const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
     const myPhoto = (me?.photos && me.photos[0]) || '';
-    
+
     if (lastMsgCount === -1) {
+      // Первая загрузка — рендерим всё
       if (msgs.length === 0) {
         c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
       } else {
@@ -525,21 +560,25 @@ async function loadMessages(forceReload = false) {
       }
       lastMsgCount = msgs.length;
       if (msgs.length > 0) lastMaxMsgId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
+      currentMsgs = msgs;
+      setChatCache(currentChat.tg_id, currentMsgs, lastMaxMsgId);
     } else {
+      // Инкрементально — только новые
       if (msgs.length > 0) {
+        const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
         const html = msgs.map(m => renderMessage(m, myPhoto, chatPartnerPhoto)).join('');
         c.insertAdjacentHTML('beforeend', html);
         lastMsgCount += msgs.length;
         const maxId = msgs.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
         if (maxId > lastMaxMsgId) lastMaxMsgId = maxId;
-        const wasAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 100;
+        currentMsgs = currentMsgs.concat(msgs);
+        setChatCache(currentChat.tg_id, currentMsgs, lastMaxMsgId);
         if (wasAtBottom) c.scrollTop = c.scrollHeight;
         const hasNewFromPartner = msgs.some(m => Number(m.from_tg_id) !== myId);
         if (hasNewFromPartner && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       }
     }
     chatRetryCount = 0;
-    console.log('✅ lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
     stopProgressAnimation();
@@ -634,10 +673,7 @@ async function deleteProfile() {
 document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && currentChat) {
-    lastMsgCount = -1;
-    loadMessages(true);
-  }
+  if (!document.hidden && currentChat) loadMessages(false);
 });
 </script>
 </body>
