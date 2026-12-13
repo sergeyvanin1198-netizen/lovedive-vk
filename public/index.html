@@ -85,6 +85,9 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .chat-loading .retry-btn { margin-top: 16px; padding: 10px 24px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
   .chat-loading .retry-btn:hover { background: var(--pink); border-color: var(--pink); }
+  .chat-loading .progress-bar { width: 200px; height: 4px; background: var(--line); border-radius: 2px; margin-top: 16px; overflow: hidden; }
+  .chat-loading .progress-fill { height: 100%; background: var(--pink); border-radius: 2px; transition: width 0.3s; }
+  .chat-loading .timer-text { font-size: 12px; color: var(--text2); margin-top: 8px; }
   .error-box { background: rgba(255,71,87,0.15); border: 1px solid #ff4757; color: #ff4757; padding: 12px; border-radius: 10px; margin: 10px 0; font-size: 14px; }
   .btn-danger { width: 100%; padding: 14px; border: 1px solid #ff4757; border-radius: 12px; background: transparent; color: #ff4757; font-size: 15px; cursor: pointer; margin-top: 20px; }
   .phgrid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -170,8 +173,10 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
 let chatPollingTimer = null, unreadPollingTimer = null, lastMsgCount = -1, lastMaxMsgId = 0;
+let chatRetryCount = 0;
 
-async function api(path, opts = {}, timeoutMs = 8000) {
+// 🔧 ТАЙМАУТ 30 СЕКУНД + АВТО-РЕТРАЙ
+async function api(path, opts = {}, timeoutMs = 30000) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -183,6 +188,24 @@ async function api(path, opts = {}, timeoutMs = 8000) {
     if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     return d;
   } finally { clearTimeout(timer); }
+}
+
+// 🔧 АВТО-РЕТРАЙ С ЗАДЕРЖКОЙ
+async function apiWithRetry(path, opts = {}, maxRetries = 2) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await api(path, opts);
+    } catch (e) {
+      console.log(`⚠️ Попытка ${attempt + 1} не удалась:`, e.message);
+      if (attempt < maxRetries) {
+        const delay = 2000 * (attempt + 1);
+        console.log(`⏳ Ждём ${delay}мс и пробуем снова...`);
+        await new Promise(r => setTimeout(r, delay));
+      } else {
+        throw e;
+      }
+    }
+  }
 }
 
 function showProfileError(msg) {
@@ -339,7 +362,7 @@ function renderMatches() {
 function startChatPolling() {
   stopChatPolling();
   if (currentChat) {
-    chatPollingTimer = setInterval(() => loadMessages(false), 500);
+    chatPollingTimer = setInterval(() => loadMessages(false), 2000);
   }
 }
 
@@ -366,17 +389,51 @@ async function loadUnread() {
   } catch (e) {}
 }
 
+// 🔧 ЗАГРУЗКА С ПРОГРЕСС-БАРОМ И АВТО-РЕТРАЕМ
 function showLoading() {
+  chatRetryCount = 0;
   const c = document.getElementById('chat-messages');
   c.innerHTML = `<div class="chat-loading">
     <div class="spinner"></div>
     <div>Загрузка сообщений...</div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="timer-text" id="timer-text">Подключение к серверу...</div>
     <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
   </div>`;
+  startProgressAnimation();
+}
+
+function startProgressAnimation() {
+  let progress = 0;
+  const fill = document.getElementById('progress-fill');
+  const timer = document.getElementById('timer-text');
+  if (!fill || !timer) return;
+  
+  const interval = setInterval(() => {
+    progress += 2;
+    if (progress > 95) progress = 95;
+    fill.style.width = progress + '%';
+    
+    if (progress < 30) timer.textContent = 'Подключение к серверу...';
+    else if (progress < 60) timer.textContent = 'Сервер просыпается...';
+    else if (progress < 90) timer.textContent = 'Почти готово...';
+    else timer.textContent = 'Ожидаем ответа...';
+  }, 200);
+  
+  // Сохраняем интервал чтобы остановить при успехе
+  window._progressInterval = interval;
+}
+
+function stopProgressAnimation() {
+  if (window._progressInterval) {
+    clearInterval(window._progressInterval);
+    window._progressInterval = null;
+  }
 }
 
 window.retryLoadMessages = function() {
-  console.log('🔄 Retry');
+  console.log('🔄 Retry, attempt:', chatRetryCount + 1);
+  chatRetryCount++;
   lastMsgCount = -1;
   lastMaxMsgId = 0;
   loadMessages(true);
@@ -386,6 +443,7 @@ async function openChat(m) {
   currentChat = m;
   lastMsgCount = -1;
   lastMaxMsgId = 0;
+  chatRetryCount = 0;
   const p = m.profile || {};
   document.getElementById('chat-header-name').textContent = p.name || 'Собеседник';
   showLoading();
@@ -396,6 +454,7 @@ async function openChat(m) {
 
 function closeChat() {
   stopChatPolling();
+  stopProgressAnimation();
   currentChat = null;
   showScreen('matches');
 }
@@ -419,8 +478,7 @@ async function sendMessage() {
   c.scrollTop = c.scrollHeight;
   input.value = '';
   try {
-    console.log('📤 Отправка:', text, '→', currentChat.tg_id);
-    await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
+    await apiWithRetry('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     const pendingEl = document.getElementById('msg-' + tempId);
     if (pendingEl) pendingEl.remove();
     lastMsgCount = -1;
@@ -434,21 +492,30 @@ async function sendMessage() {
   }
 }
 
+// 🔧 УМНАЯ ЗАГРУЗКА С АВТО-РЕТРАЕМ
 async function loadMessages(forceReload = false) {
   if (!currentChat) return;
   const c = document.getElementById('chat-messages');
   if (!c) return;
   if (forceReload) { lastMsgCount = -1; lastMaxMsgId = 0; }
+  
   try {
     const url = lastMsgCount === -1
       ? '/api/messages?with=' + currentChat.tg_id
       : '/api/messages/updates?with=' + currentChat.tg_id + '&after=' + lastMaxMsgId;
-    console.log('📨 Запрос:', url);
-    const d = await api(url, {}, 8000);
+    
+    console.log('📨 Запрос:', url, 'попытка:', chatRetryCount);
+    
+    // Используем apiWithRetry для авто-ретрая
+    const d = await apiWithRetry(url, {}, 2);
     const msgs = d.messages || [];
     console.log('📨 Получено:', msgs.length);
+    
+    stopProgressAnimation();
+    
     const chatPartnerPhoto = (currentChat.profile?.photos && currentChat.profile.photos[0]) || '';
     const myPhoto = (me?.photos && me.photos[0]) || '';
+    
     if (lastMsgCount === -1) {
       if (msgs.length === 0) {
         c.innerHTML = '<div class="chat-empty"><div class="big">💬</div>Напишите первое сообщение!</div>';
@@ -471,23 +538,19 @@ async function loadMessages(forceReload = false) {
         if (hasNewFromPartner && tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       }
     }
+    chatRetryCount = 0;
     console.log('✅ lastMsgCount=', lastMsgCount, 'lastMaxId=', lastMaxMsgId);
   } catch (e) {
     console.error('❌ loadMessages error:', e.message);
+    stopProgressAnimation();
     if (lastMsgCount === -1) {
       let msg = e.message || 'Неизвестная ошибка';
       if (msg.includes('Not a match')) {
         c.innerHTML = '<div class="chat-error"><div class="big">⚠️</div>Чат недоступен.</div>';
-      } else if (msg.includes('Failed to fetch') || msg.includes('timeout') || msg.includes('abort')) {
-        c.innerHTML = `<div class="chat-loading">
-          <div class="big">⏳</div>
-          <div>Сервер просыпается...<br>Подождите 10-20 секунд</div>
-          <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
-        </div>`;
       } else {
-        c.innerHTML = `<div class="chat-error">
+        c.innerHTML = `<div class="chat-loading">
           <div class="big">⚠️</div>
-          <div>Ошибка:<br>${escapeHtml(msg)}</div>
+          <div>Не удалось загрузить сообщения<br><small style="opacity:0.7">${escapeHtml(msg)}</small></div>
           <button class="retry-btn" onclick="retryLoadMessages()">🔄 Повторить</button>
         </div>`;
       }
