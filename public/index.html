@@ -23,30 +23,9 @@
   .btn { padding: 15px 30px; border-radius: 25px; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin: 10px; color: #fff; }
   .btn-primary { background: linear-gradient(90deg, #ff6b9d, #c44569); }
 
-  .save-bar {
-    position: sticky;
-    top: -20px;
-    margin: -20px -20px 20px;
-    padding: 12px 20px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
+  .save-bar { position: sticky; top: -20px; margin: -20px -20px 20px; padding: 12px 20px; background: var(--bg); border-bottom: 1px solid var(--line); z-index: 10; display: flex; align-items: center; gap: 12px; }
   .save-bar h2 { font-size: 18px; flex: 1; }
-  .save-bar .btn-save {
-    padding: 10px 20px;
-    border-radius: 20px;
-    border: none;
-    background: linear-gradient(90deg, #ff6b9d, #c44569);
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
+  .save-bar .btn-save { padding: 10px 20px; border-radius: 20px; border: none; background: linear-gradient(90deg, #ff6b9d, #c44569); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
   .save-bar .btn-save:active { opacity: 0.7; }
 
   .card-stack { position: relative; height: 100%; max-width: 400px; margin: 0 auto; }
@@ -54,6 +33,9 @@
   .card img { width: 100%; height: 70%; object-fit: cover; }
   .card-info { padding: 20px; }
   .card-info h2 { font-size: 28px; margin-bottom: 10px; }
+  .card-info .bio { color: var(--text2); line-height: 1.5; margin-top: 10px; font-size: 14px; }
+  .card-info .interests { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .card-info .interests span { background: rgba(255,107,157,0.15); color: var(--pink); padding: 4px 10px; border-radius: 12px; font-size: 12px; }
   .actions { position: absolute; bottom: 20px; left: 0; right: 0; display: flex; justify-content: center; gap: 20px; }
   .act-btn { width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 24px; cursor: pointer; color: #fff; }
   .act-btn.skip { background: #ff4757; }
@@ -87,7 +69,20 @@
   .phitem img { width: 100%; height: 100%; object-fit: cover; }
   .phitem button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.7); color: #fff; cursor: pointer; font-size: 12px; display: flex; align-items: center; justify-content: center; }
   .phadd { width: 90px; height: 90px; border-radius: 12px; border: 2px dashed var(--line); background: var(--surface); color: var(--text2); font-size: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-  .phadd:hover { border-color: var(--text); color: var(--text); }
+
+  /* Модалка симпатии */
+  .match-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.3s; }
+  .match-modal .box { background: var(--surface); border-radius: 24px; padding: 32px 24px; max-width: 340px; width: 100%; text-align: center; animation: pop 0.4s; }
+  .match-modal .avas { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+  .match-modal .ava { width: 80px; height: 80px; border-radius: 50%; overflow: hidden; border: 3px solid var(--pink); background: var(--bg); display:flex;align-items:center;justify-content:center;font-size:32px; }
+  .match-modal .ava img { width: 100%; height: 100%; object-fit: cover; }
+  .match-modal .title { font-size: 26px; font-weight: 700; background: linear-gradient(90deg, #ff6b9d, #c44569); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 8px; }
+  .match-modal .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 20px; }
+  .match-modal .btns { display: flex; flex-direction: column; gap: 10px; }
+  .match-modal .btn-chat { padding: 14px; border-radius: 12px; border: none; background: linear-gradient(90deg, #ff6b9d, #c44569); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .match-modal .btn-later { padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 15px; cursor: pointer; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 </style>
 </head>
 <body>
@@ -100,45 +95,28 @@
 
 <div id="app" style="display:none; flex-direction:column; height:100%;">
   <main style="flex:1; overflow:hidden; position:relative;">
-    <div id="feed" class="screen active">
-      <div class="card-stack" id="stack"></div>
-    </div>
+    <div id="feed" class="screen active"><div class="card-stack" id="stack"></div></div>
 
     <div id="profile" class="screen">
       <div class="save-bar">
         <h2>👤 Мой профиль</h2>
         <button class="btn-save" onclick="saveProfile()">💾 Сохранить</button>
       </div>
-
       <div id="profile-error"></div>
       <div class="stats">
         <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
         <div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
         <div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
       </div>
-
-      <div class="form-group">
-        <label>Фото (до 6)</label>
-        <div class="phgrid" id="p-photos"></div>
-        <input type="file" id="phfile" accept="image/*" style="display:none">
-      </div>
-
+      <div class="form-group"><label>Фото (до 6)</label><div class="phgrid" id="p-photos"></div><input type="file" id="phfile" accept="image/*" style="display:none"></div>
       <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
       <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
       <div class="form-group"><label>Город</label><input id="p-city" placeholder="Москва"></div>
       <div class="form-group"><label>Ваш пол</label>
-        <select id="p-gender">
-          <option value="">Выберите</option>
-          <option value="female">Девушка</option>
-          <option value="male">Парень</option>
-        </select>
+        <select id="p-gender"><option value="">Выберите</option><option value="female">Девушка</option><option value="male">Парень</option></select>
       </div>
       <div class="form-group"><label>Кого ищем</label>
-        <select id="p-looking">
-          <option value="all">Всех</option>
-          <option value="female">Девушек</option>
-          <option value="male">Парней</option>
-        </select>
+        <select id="p-looking"><option value="all">Всех</option><option value="female">Девушек</option><option value="male">Парней</option></select>
       </div>
       <div class="form-group"><label>О себе</label><textarea id="p-bio" placeholder="Расскажите о себе..."></textarea></div>
       <button class="btn-danger" onclick="deleteProfile()">🗑 Удалить анкету</button>
@@ -148,12 +126,13 @@
       <h2 style="margin-bottom:20px;">Пары</h2>
       <div id="matches-list"></div>
     </div>
+
     <div id="chat" class="screen">
       <div class="chat-container">
         <div class="chat-messages" id="chat-messages" onclick="hideKeyboard()"></div>
         <div class="chat-input">
           <input id="chat-input" placeholder="Сообщение..." inputmode="text">
-          <button onclick="sendMessage()" style="background:var(--pink)">➤</button>
+          <button onclick="sendMessage()">➤</button>
           <button onclick="hideKeyboard()" style="background:var(--surface);border:1px solid var(--line);font-size:14px;width:auto;padding:0 14px;border-radius:20px">✓</button>
         </div>
       </div>
@@ -168,22 +147,78 @@
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) { 
-  tg.ready(); 
-  tg.expand();
-}
+if (tg) { tg.ready(); tg.expand(); }
 
-let token = null;
-let myId = 0;
-let me = null;
-let cards = [];
-let matches = [];
-let currentChat = null;
-let pPhotos = [];
+let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
 
+// ===== ДЕМО-АНКЕТЫ С ФОТО РЕАЛЬНЫХ ЛЮДЕЙ =====
 const DEMO = [
-  { tg_id: -1, profile: { name: 'Анна', age: 25, city: 'Москва', bio: 'Люблю кофе', interests: ['Кофе'], photos: ['https://picsum.photos/seed/anna1/800/1000'], gender: 'female' }, demo: true },
-  { tg_id: -2, profile: { name: 'Дмитрий', age: 28, city: 'Питер', bio: 'Фотограф', interests: ['Фото'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], gender: 'male' }, demo: true }
+  {
+    tg_id: -1,
+    profile: {
+      name: 'Анна', age: 25, gender: 'female', city: 'Москва',
+      bio: 'Дизайнер интерьеров. Люблю кофе по утрам, выставки по выходным и долгие прогулки по центру ☕',
+      interests: ['Кофе', 'Искусство', 'Путешествия', 'Йога'],
+      photos: ['https://randomuser.me/api/portraits/women/44.jpg','https://randomuser.me/api/portraits/women/45.jpg','https://randomuser.me/api/portraits/women/46.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: true
+  },
+  {
+    tg_id: -2,
+    profile: {
+      name: 'Мария', age: 23, gender: 'female', city: 'Санкт-Петербург',
+      bio: 'Студентка консерватории, играю на скрипке. Обожаю театр и питерские дожди 🎻',
+      interests: ['Музыка', 'Театр', 'Книги', 'Кофе'],
+      photos: ['https://randomuser.me/api/portraits/women/65.jpg','https://randomuser.me/api/portraits/women/66.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: false
+  },
+  {
+    tg_id: -3,
+    profile: {
+      name: 'Елена', age: 27, gender: 'female', city: 'Казань',
+      bio: 'Врач-терапевт. Бегаю полумарафоны и готовлю итальянскую пасту. Ищу активного парня 🏃‍♀️',
+      interests: ['Спорт', 'Кулинария', 'Путешествия', 'Кино'],
+      photos: ['https://randomuser.me/api/portraits/women/68.jpg','https://randomuser.me/api/portraits/women/69.jpg','https://randomuser.me/api/portraits/women/70.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: false
+  },
+  {
+    tg_id: -4,
+    profile: {
+      name: 'Тимур', age: 29, gender: 'male', city: 'Москва',
+      bio: 'Frontend-разработчик. Катаюсь на сноуборде, играю в настолки по пятницам 🏂',
+      interests: ['IT', 'Спорт', 'Настольные игры', 'Путешествия'],
+      photos: ['https://randomuser.me/api/portraits/men/32.jpg','https://randomuser.me/api/portraits/men/33.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: true
+  },
+  {
+    tg_id: -5,
+    profile: {
+      name: 'Александр', age: 31, gender: 'male', city: 'Екатеринбург',
+      bio: 'Архитектор, люблю горы и фотографию. В отпуске всегда беру рюкзак 📷🏔️',
+      interests: ['Фото', 'Горы', 'Путешествия', 'Книги'],
+      photos: ['https://randomuser.me/api/portraits/men/45.jpg','https://randomuser.me/api/portraits/men/46.jpg','https://randomuser.me/api/portraits/men/47.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: false
+  },
+  {
+    tg_id: -6,
+    profile: {
+      name: 'Дмитрий', age: 26, gender: 'male', city: 'Сочи',
+      bio: 'Сёрф-инструктор. Живу у моря, вечером играю на гитаре у костра 🏄‍♂️',
+      interests: ['Сёрфинг', 'Музыка', 'Спорт', 'Кулинария'],
+      photos: ['https://randomuser.me/api/portraits/men/75.jpg','https://randomuser.me/api/portraits/men/76.jpg'],
+      looking: 'all'
+    },
+    demo: true, mutual: false
+  }
 ];
 
 async function api(path, opts = {}) {
@@ -205,34 +240,19 @@ function showProfileError(msg) {
 async function startApp() {
   document.getElementById('landing').style.display = 'none';
   document.getElementById('app').style.display = 'flex';
-  
   try {
     const initData = tg?.initData || '';
     const initDataUnsafe = tg?.initDataUnsafe || null;
-    
-    const authData = await api('/api/auth', { 
-      method: 'POST', 
-      body: JSON.stringify({ initData, initDataUnsafe }) 
-    });
-    
+    const authData = await api('/api/auth', { method: 'POST', body: JSON.stringify({ initData, initDataUnsafe }) });
     token = authData.token;
     myId = authData.tg_id;
-    
     const init2 = await api('/api/init', { method: 'POST' });
     me = init2.profile;
-    
-    if (!me) {
-      showScreen('profile');
-    } else {
-      showScreen('feed');
-      loadFeed();
-    }
+    if (!me) showScreen('profile');
+    else { showScreen('feed'); loadFeed(); }
   } catch (e) {
-    if (tg?.showAlert) {
-      tg.showAlert('Ошибка входа: ' + e.message);
-    } else {
-      alert('Ошибка: ' + e.message);
-    }
+    if (tg?.showAlert) tg.showAlert('Ошибка входа: ' + e.message);
+    else alert('Ошибка: ' + e.message);
   }
 }
 
@@ -250,10 +270,7 @@ async function loadFeed() {
     const d = await api('/api/feed');
     cards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : DEMO;
     renderStack();
-  } catch (e) {
-    cards = DEMO;
-    renderStack();
-  }
+  } catch (e) { cards = DEMO; renderStack(); }
 }
 
 function renderStack() {
@@ -273,8 +290,9 @@ function renderStack() {
     <img src="${photo}" alt="${p.name}">
     <div class="card-info">
       <h2>${p.name}, ${p.age}</h2>
-      <p>📍 ${p.city || ''} · ${was} сегодня</p>
-      <p>${p.bio || ''}</p>
+      <p style="color:var(--text2);font-size:14px;">📍 ${p.city || ''} · ${was} сегодня</p>
+      <p class="bio">${p.bio || ''}</p>
+      <div class="interests">${(p.interests||[]).map(i=>`<span>${i}</span>`).join('')}</div>
     </div>
     <div class="actions">
       <button class="act-btn skip" onclick="skipCard()">✕</button>
@@ -296,32 +314,74 @@ async function skipCard() {
 async function likeCard() {
   if (!cards.length) return;
   const card = cards[0];
+  const p = card.profile || card;
+  
   if (!card.demo) {
     try {
       const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
-      if (r.isMatch) {
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
-        else alert('💘 Взаимная симпатия!');
-      }
+      if (r.isMatch) showMatch(card);
     } catch (e) {}
-  } else if (Math.random() < 0.5) {
-    if (tg?.showAlert) tg.showAlert('💘 Взаимная симпатия с ' + card.profile.name + '!');
-    else alert('💘 Взаимная симпатия!');
+  } else {
+    // Демо: mutual=true — гарантированная симпатия, иначе 50%
+    const isMutual = card.mutual || Math.random() < 0.5;
+    if (isMutual) {
+      // Добавляем в список пар локально
+      const demoMatch = { tg_id: card.tg_id, profile: p, created_at: new Date().toISOString(), demo: true };
+      matches.unshift(demoMatch);
+      showMatch(card);
+    }
   }
   cards.shift();
   renderStack();
 }
 
+// Модалка симпатии с кнопкой "Написать в чате"
+function showMatch(card) {
+  const p = card.profile || card;
+  const mp = me || {};
+  const myPhoto = (mp.photos && mp.photos[0]) || '';
+  const theirPhoto = (p.photos && p.photos[0]) || '';
+  const myName = mp.name || 'Вы';
+  
+  const modal = document.createElement('div');
+  modal.className = 'match-modal';
+  modal.innerHTML = `
+    <div class="box">
+      <div class="avas">
+        <div class="ava">${myPhoto ? `<img src="${myPhoto}">` : '👤'}</div>
+        <div class="ava">${theirPhoto ? `<img src="${theirPhoto}">` : '💫'}</div>
+      </div>
+      <div class="title">Взаимная симпатия!</div>
+      <div class="subtitle">${myName} и ${p.name} понравились друг другу</div>
+      <div class="btns">
+        <button class="btn-chat" id="btn-chat">💬 Написать в чате</button>
+        <button class="btn-later" id="btn-later">Продолжить листать</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  
+  modal.querySelector('#btn-chat').onclick = () => {
+    modal.remove();
+    // Добавляем в matches если ещё нет
+    const exists = matches.find(m => m.tg_id === card.tg_id);
+    if (!exists) matches.unshift({ tg_id: card.tg_id, profile: p, created_at: new Date().toISOString(), demo: true });
+    openChat({ tg_id: card.tg_id, profile: p, demo: true });
+  };
+  modal.querySelector('#btn-later').onclick = () => modal.remove();
+  
+  if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+}
+
 async function loadMatches() {
   try {
     const d = await api('/api/matches');
-    matches = d.matches || [];
+    const realMatches = d.matches || [];
+    // Объединяем с демо-парами (без дубликатов)
+    const allIds = new Set(realMatches.map(m => m.tg_id));
+    const demoOnly = matches.filter(m => m.demo && !allIds.has(m.tg_id));
+    matches = [...realMatches, ...demoOnly];
     renderMatches();
-  } catch (e) {
-    matches = [];
-    renderMatches();
-  }
+  } catch (e) { renderMatches(); }
 }
 
 function renderMatches() {
@@ -336,7 +396,7 @@ function renderMatches() {
     return `<div class="match-item" data-i="${i}">
       <div class="match-ava">${photo ? `<img src="${photo}">` : '💫'}</div>
       <div><div style="font-weight:600;">${p.name || 'Аноним'}, ${p.age || ''}</div>
-      <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}</div></div>
+      <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}${m.demo ? ' · демо' : ''}</div></div>
     </div>`;
   }).join('');
   list.querySelectorAll('.match-item').forEach(el => {
@@ -353,6 +413,12 @@ async function openChat(m) {
 async function loadMessages() {
   if (!currentChat) return;
   try {
+    if (currentChat.demo) {
+      // Демо-чат: показываем приветствие
+      const c = document.getElementById('chat-messages');
+      c.innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px;">💬 Демо-чат. В реальной версии здесь будет переписка с парой.</div>';
+      return;
+    }
     const d = await api('/api/messages?with=' + currentChat.tg_id);
     const msgs = d.messages || [];
     const c = document.getElementById('chat-messages');
@@ -368,6 +434,12 @@ async function sendMessage() {
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if (!text || !currentChat) return;
+  if (currentChat.demo) {
+    if (tg?.showAlert) tg.showAlert('Это демо-пара. В реальной версии сообщение уйдёт собеседнику.');
+    else alert('Демо-пара');
+    input.value = '';
+    return;
+  }
   try {
     await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     input.value = '';
@@ -388,66 +460,33 @@ function hideKeyboard() {
 function renderPhotos() {
   const grid = document.getElementById('p-photos');
   grid.innerHTML = pPhotos.map((url, i) => `
-    <div class="phitem">
-      <img src="${url}" alt="Фото ${i+1}">
-      <button onclick="removePhoto(${i})" title="Удалить">✕</button>
-    </div>
+    <div class="phitem"><img src="${url}"><button onclick="removePhoto(${i})">✕</button></div>
   `).join('');
-  
-  if (pPhotos.length < 6) {
-    grid.innerHTML += `<button class="phadd" onclick="document.getElementById('phfile').click()">+</button>`;
-  }
+  if (pPhotos.length < 6) grid.innerHTML += `<button class="phadd" onclick="document.getElementById('phfile').click()">+</button>`;
 }
 
-function removePhoto(index) {
-  pPhotos.splice(index, 1);
-  renderPhotos();
-}
+function removePhoto(index) { pPhotos.splice(index, 1); renderPhotos(); }
 
 document.getElementById('phfile').addEventListener('change', function(e) {
   const file = e.target.files[0];
   if (!file) return;
-  
-  if (!file.type.startsWith('image/')) {
-    if (tg?.showAlert) tg.showAlert('Выберите изображение');
-    else alert('Выберите изображение');
-    return;
-  }
-  
+  if (!file.type.startsWith('image/')) { if (tg?.showAlert) tg.showAlert('Выберите изображение'); return; }
   const reader = new FileReader();
   reader.onload = function(event) {
     const img = new Image();
     img.onload = function() {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      
       const maxSize = 1280;
-      let width = img.width;
-      let height = img.height;
-      
-      if (width > height && width > maxSize) {
-        height = Math.round(height * maxSize / width);
-        width = maxSize;
-      } else if (height > maxSize) {
-        width = Math.round(width * maxSize / height);
-        height = maxSize;
-      }
-      
-      canvas.width = width;
-      canvas.height = height;
-      ctx.drawImage(img, 0, 0, width, height);
-      
+      let w = img.width, h = img.height;
+      if (w > h && w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
+      else if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(img, 0, 0, w, h);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      
-      if (dataUrl.length > 1500000) {
-        if (tg?.showAlert) tg.showAlert('Фото слишком большое (макс 1.5 МБ)');
-        else alert('Фото слишком большое');
-        return;
-      }
-      
+      if (dataUrl.length > 1500000) { if (tg?.showAlert) tg.showAlert('Фото слишком большое (макс 1.5 МБ)'); return; }
       pPhotos.push(dataUrl);
       renderPhotos();
-      
       if (tg?.showAlert) tg.showAlert('✓ Фото добавлено');
     };
     img.src = event.target.result;
@@ -464,10 +503,8 @@ function renderProfile() {
   document.getElementById('p-gender').value = p.gender || '';
   document.getElementById('p-looking').value = p.looking || 'all';
   document.getElementById('p-bio').value = p.bio || '';
-  
   pPhotos = (p.photos || []).slice(0, 6);
   renderPhotos();
-  
   showProfileError('');
   if (token) {
     api('/api/stats').then(s => {
@@ -499,7 +536,6 @@ async function saveProfile() {
     me = profile;
     if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
     if (tg?.showAlert) tg.showAlert('✓ Анкета сохранена!');
-    else alert('Профиль сохранён!');
     showScreen('feed');
     loadFeed();
   } catch (e) {
@@ -512,18 +548,13 @@ async function deleteProfile() {
   if (!confirm('Удалить анкету?')) return;
   try {
     await api('/api/me', { method: 'DELETE' });
-    me = null;
-    pPhotos = [];
+    me = null; pPhotos = [];
     if (tg?.showAlert) tg.showAlert('Анкета удалена');
     renderProfile();
-  } catch (e) {
-    if (tg?.showAlert) tg.showAlert('Ошибка удаления: ' + e.message);
-  }
+  } catch (e) { if (tg?.showAlert) tg.showAlert('Ошибка удаления: ' + e.message); }
 }
 
-document.getElementById('chat-input').addEventListener('keypress', e => {
-  if (e.key === 'Enter') sendMessage();
-});
+document.getElementById('chat-input').addEventListener('keypress', e => { if (e.key === 'Enter') sendMessage(); });
 </script>
 </body>
 </html>
