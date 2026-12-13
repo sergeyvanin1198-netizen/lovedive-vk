@@ -102,11 +102,6 @@
         <button class="btn-save" onclick="saveProfile()">💾 Сохранить</button>
       </div>
       <div id="profile-error"></div>
-      <div class="stats">
-        <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
-        <div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
-        <div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
-      </div>
       <div class="form-group"><label>Фото (до 6)</label><div class="phgrid" id="p-photos"></div><input type="file" id="phfile" accept="image/*" style="display:none"></div>
       <div class="form-group"><label>Имя</label><input id="p-name" placeholder="Ваше имя"></div>
       <div class="form-group"><label>Возраст</label><input id="p-age" type="number" min="18" max="99" placeholder="25"></div>
@@ -123,6 +118,11 @@
 
     <div id="matches" class="screen">
       <h2 style="margin-bottom:20px;">Пары</h2>
+      <div class="stats">
+        <div class="stat-box"><b id="st-likes">0</b><span>симпатий</span></div>
+        <div class="stat-box"><b id="st-recv">0</b><span>вас лайкнули</span></div>
+        <div class="stat-box"><b id="st-match">0</b><span>пар</span></div>
+      </div>
       <div id="matches-list"></div>
     </div>
 
@@ -285,7 +285,18 @@ async function loadMatches() {
     const demoOnly = matches.filter(m => m.demo && !allIds.has(m.tg_id));
     matches = [...realMatches, ...demoOnly];
     renderMatches();
+    updateStats();
   } catch (e) { renderMatches(); }
+}
+
+function updateStats() {
+  if (token) {
+    api('/api/stats').then(s => {
+      document.getElementById('st-likes').textContent = s.likes || 0;
+      document.getElementById('st-recv').textContent = s.received || 0;
+      document.getElementById('st-match').textContent = (s.matches || 0) + matches.filter(m => m.demo).length;
+    }).catch(() => {});
+  }
 }
 
 function renderMatches() {
@@ -382,7 +393,6 @@ function renderProfile() {
   document.getElementById('p-looking').value = p.looking || 'all';
   document.getElementById('p-bio').value = p.bio || '';
   pPhotos = (p.photos || []).slice(0, 6); renderPhotos(); showProfileError('');
-  if (token) api('/api/stats').then(s => { document.getElementById('st-likes').textContent = s.likes||0; document.getElementById('st-recv').textContent = s.received||0; document.getElementById('st-match').textContent = s.matches||0; }).catch(()=>{});
 }
 
 async function saveProfile() {
