@@ -159,15 +159,6 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let token = null, myId = 0, me = null, cards = [], matches = [], currentChat = null, pPhotos = [];
 
-const DEMO = [
-  { tg_id: -1, profile: { name: 'Анна', age: 25, gender: 'female', city: 'Москва', bio: 'Дизайнер интерьеров. Люблю кофе по утрам и выставки по выходным ☕', interests: ['Кофе', 'Искусство', 'Путешествия', 'Йога'], photos: ['https://randomuser.me/api/portraits/women/44.jpg','https://randomuser.me/api/portraits/women/45.jpg'], looking: 'all' }, demo: true, mutual: true },
-  { tg_id: -2, profile: { name: 'Мария', age: 23, gender: 'female', city: 'Санкт-Петербург', bio: 'Студентка консерватории, играю на скрипке. Обожаю театр 🎻', interests: ['Музыка', 'Театр', 'Книги'], photos: ['https://randomuser.me/api/portraits/women/65.jpg'], looking: 'all' }, demo: true, mutual: false },
-  { tg_id: -3, profile: { name: 'Елена', age: 27, gender: 'female', city: 'Казань', bio: 'Врач-терапевт. Бегаю полумарафоны и готовлю пасту 🏃‍♀️', interests: ['Спорт', 'Кулинария', 'Кино'], photos: ['https://randomuser.me/api/portraits/women/68.jpg'], looking: 'all' }, demo: true, mutual: false },
-  { tg_id: -4, profile: { name: 'Тимур', age: 29, gender: 'male', city: 'Москва', bio: 'Frontend-разработчик. Катаюсь на сноуборде, играю в настолки 🏂', interests: ['IT', 'Спорт', 'Путешествия'], photos: ['https://randomuser.me/api/portraits/men/32.jpg'], looking: 'all' }, demo: true, mutual: true },
-  { tg_id: -5, profile: { name: 'Александр', age: 31, gender: 'male', city: 'Екатеринбург', bio: 'Архитектор, люблю горы и фотографию 📷🏔️', interests: ['Фото', 'Горы', 'Книги'], photos: ['https://randomuser.me/api/portraits/men/45.jpg'], looking: 'all' }, demo: true, mutual: false },
-  { tg_id: -6, profile: { name: 'Дмитрий', age: 26, gender: 'male', city: 'Сочи', bio: 'Сёрф-инструктор. Живу у моря, вечером играю на гитаре 🏄‍♂️', interests: ['Сёрфинг', 'Музыка', 'Спорт'], photos: ['https://randomuser.me/api/portraits/men/75.jpg'], looking: 'all' }, demo: true, mutual: false }
-];
-
 async function api(path, opts = {}) {
   opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {}, token ? { Authorization: 'Bearer ' + token } : {});
   const r = await fetch(path, opts);
@@ -208,12 +199,10 @@ function showScreen(name) {
 async function loadFeed() {
   try {
     const d = await api('/api/feed');
-    const realCards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
-    const demoCards = DEMO.map(c => ({ ...c, demo: true }));
-    cards = [...realCards, ...demoCards];
+    cards = d.cards.length ? d.cards.map(c => ({ ...c, profile: c.profile })) : [];
     renderStack();
   } catch (e) {
-    cards = DEMO.map(c => ({ ...c, demo: true }));
+    cards = [];
     renderStack();
   }
 }
@@ -222,16 +211,16 @@ function renderStack() {
   const stack = document.getElementById('stack');
   stack.innerHTML = '';
   if (cards.length === 0) {
-    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились</div><button class="btn btn-primary" onclick="loadFeed()">Обновить</button></div>';
+    stack.innerHTML = '<div class="empty-cards"><div class="big">🌙</div><div>Анкеты закончились.<br>Пригласите друзей, чтобы найти пары!</div></div>';
     return;
   }
   const card = cards[0];
   const p = card.profile || card;
-  const photo = (p.photos && p.photos[0]) || 'https://via.placeholder.com/400x500';
+  const photo = (p.photos && p.photos[0]) || 'https://i.pravatar.cc/400?img=0';
   const was = p.gender === 'male' ? 'Был' : 'Была';
   const el = document.createElement('div');
   el.className = 'card';
-  el.innerHTML = `<img src="${photo}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x500'"><div class="card-info">
+  el.innerHTML = `<img src="${photo}" alt="${p.name}" onerror="this.src='https://i.pravatar.cc/400?img=0'"><div class="card-info">
     <h2>${p.name}, ${p.age}</h2>
     <div class="meta">📍 ${p.city || ''} · ${was} сегодня</div>
     <div class="bio">${p.bio || ''}</div>
@@ -246,7 +235,7 @@ function renderStack() {
 async function skipCard() {
   if (!cards.length) return;
   const card = cards[0];
-  if (!card.demo) try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'skip' }) }); } catch (e) {}
+  try { await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'skip' }) }); } catch (e) {}
   cards.shift(); renderStack();
 }
 
@@ -254,18 +243,14 @@ async function likeCard() {
   if (!cards.length) return;
   const card = cards[0];
   const p = card.profile || card;
-  if (!card.demo) {
-    try {
-      const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
-      if (r.isMatch) showMatch(card);
-    } catch (e) {}
-  } else {
-    if (card.mutual || Math.random() < 0.5) {
-      const demoMatch = { tg_id: card.tg_id, profile: p, created_at: new Date().toISOString(), demo: true };
-      matches.unshift(demoMatch);
+  try {
+    const r = await api('/api/swipe', { method: 'POST', body: JSON.stringify({ to_tg_id: card.tg_id, type: 'like' }) });
+    if (r.isMatch) {
+      const realMatch = { tg_id: card.tg_id, profile: p, created_at: new Date().toISOString(), demo: false };
+      matches.unshift(realMatch);
       showMatch(card);
     }
-  }
+  } catch (e) {}
   cards.shift(); renderStack();
 }
 
@@ -290,7 +275,7 @@ function showMatch(card) {
     </div>
   </div>`;
   document.body.appendChild(modal);
-  modal.querySelector('#btn-chat').onclick = () => { modal.remove(); openChat({ tg_id: card.tg_id, profile: p, demo: true }); };
+  modal.querySelector('#btn-chat').onclick = () => { modal.remove(); openChat({ tg_id: card.tg_id, profile: p, demo: false }); };
   modal.querySelector('#btn-later').onclick = () => modal.remove();
   if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
 }
@@ -298,10 +283,7 @@ function showMatch(card) {
 async function loadMatches() {
   try {
     const d = await api('/api/matches');
-    const realMatches = d.matches || [];
-    const allIds = new Set(realMatches.map(m => m.tg_id));
-    const demoOnly = matches.filter(m => m.demo && !allIds.has(m.tg_id));
-    matches = [...realMatches, ...demoOnly];
+    matches = d.matches || [];
     renderMatches();
     updateStats();
   } catch (e) { renderMatches(); }
@@ -312,7 +294,7 @@ function updateStats() {
     api('/api/stats').then(s => {
       document.getElementById('st-likes').textContent = s.likes || 0;
       document.getElementById('st-recv').textContent = s.received || 0;
-      document.getElementById('st-match').textContent = (s.matches || 0) + matches.filter(m => m.demo).length;
+      document.getElementById('st-match').textContent = s.matches || 0;
     }).catch(() => {});
   }
 }
@@ -326,7 +308,7 @@ function renderMatches() {
     return `<div class="match-item" data-i="${i}">
       <div class="match-ava">${photo ? `<img src="${photo}">` : '💫'}</div>
       <div><div style="font-weight:600;">${p.name || 'Аноним'}, ${p.age || ''}</div>
-      <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}${m.demo ? ' · демо' : ''}</div></div>
+      <div style="font-size:13px;color:var(--text2);">📍 ${p.city || ''}</div></div>
     </div>`;
   }).join('');
   list.querySelectorAll('.match-item').forEach(el => { el.onclick = () => openChat(matches[+el.dataset.i]); });
@@ -340,14 +322,10 @@ async function openChat(m) {
 
 async function loadMessages() {
   if (!currentChat) return;
-  const c = document.getElementById('chat-messages');
-  if (currentChat.demo) {
-    c.innerHTML = `<div class="message received">Привет! Рада, что мы совпали 😊</div>`;
-    return;
-  }
   try {
     const d = await api('/api/messages?with=' + currentChat.tg_id);
     const msgs = d.messages || [];
+    const c = document.getElementById('chat-messages');
     c.innerHTML = msgs.length ? msgs.map(m => `<div class="message ${m.from_tg_id === myId ? 'sent' : 'received'}">${m.text}</div>`).join('') : '<div style="text-align:center;color:var(--text2);padding:40px;">Напишите первое сообщение 💬</div>';
     c.scrollTop = c.scrollHeight;
     await api('/api/messages/read', { method: 'POST', body: JSON.stringify({ with: currentChat.tg_id }) });
@@ -358,18 +336,6 @@ async function sendMessage() {
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if (!text || !currentChat) return;
-  const c = document.getElementById('chat-messages');
-  
-  if (currentChat.demo) {
-    c.innerHTML += `<div class="message sent">${text}</div>`;
-    input.value = ''; hideKeyboard(); c.scrollTop = c.scrollHeight;
-    setTimeout(() => {
-      c.innerHTML += `<div class="message received">Интересно! Расскажи подробнее 😄</div>`;
-      c.scrollTop = c.scrollHeight;
-    }, 1000);
-    return;
-  }
-  
   try {
     await api('/api/messages', { method: 'POST', body: JSON.stringify({ to_tg_id: currentChat.tg_id, text }) });
     input.value = ''; hideKeyboard(); loadMessages();
