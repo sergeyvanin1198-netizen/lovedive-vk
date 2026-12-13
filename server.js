@@ -172,17 +172,13 @@ server.get('/api/messages', auth, ah(async (req, res) => {
   res.json({ messages: r.rows });
 }));
 
-// ⚡ БЫСТРЫЕ ОБНОВЛЕНИЯ: только новые сообщения после after_id
 server.get('/api/messages/updates', auth, ah(async (req, res) => {
   const withId = Number(req.query.with);
   const afterId = Number(req.query.after) || 0;
   if (!withId) return res.status(400).json({ error: 'No with' });
   if (!(await isMatch(req.tg_id, withId))) return res.status(403).json({ error: 'Not a match' });
   const r = await pool.query(
-    `SELECT id, from_tg_id, to_tg_id, text, created_at FROM tg_messages 
-     WHERE ((from_tg_id=$1 AND to_tg_id=$2) OR (from_tg_id=$2 AND to_tg_id=$1))
-       AND id > $3
-     ORDER BY id ASC LIMIT 50`,
+    `SELECT id, from_tg_id, to_tg_id, text, created_at FROM tg_messages WHERE ((from_tg_id=$1 AND to_tg_id=$2) OR (from_tg_id=$2 AND to_tg_id=$1)) AND id > $3 ORDER BY id ASC LIMIT 50`,
     [req.tg_id, withId, afterId]
   );
   await pool.query('UPDATE tg_messages SET read=true WHERE from_tg_id=$1 AND to_tg_id=$2 AND read=false', [withId, req.tg_id]);
