@@ -178,17 +178,6 @@ server.get('/api/unread', auth, ah(async (req, res) => {
   res.json({ unread: r.rows });
 }));
 
-server.post('/api/seed', async (req, res) => {
-  const testUsers = [
-    { tg_id: 100001, profile: { name: 'Анна', age: 25, gender: 'female', city: 'Москва', bio: 'Люблю кофе', photos: ['https://randomuser.me/api/portraits/women/44.jpg'], looking: 'all' } },
-    { tg_id: 100002, profile: { name: 'Дмитрий', age: 28, gender: 'male', city: 'Питер', bio: 'Фотограф', photos: ['https://randomuser.me/api/portraits/men/32.jpg'], looking: 'all' } }
-  ];
-  for (const u of testUsers) {
-    await pool.query('INSERT INTO tg_users (tg_id, profile, last_active) VALUES ($1,$2,now()) ON CONFLICT (tg_id) DO UPDATE SET profile=$2', [u.tg_id, JSON.stringify(u.profile)]);
-  }
-  res.json({ success: true });
-});
-
 server.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 initDB().then(() => server.listen(PORT, () => console.log(`🚀 Порт ${PORT}`))).catch(e => { console.error(e); process.exit(1); });
