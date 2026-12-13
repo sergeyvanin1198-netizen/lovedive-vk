@@ -89,18 +89,15 @@ server.get('/api/health', (req, res) =>
 server.post('/api/auth', (req, res) => {
   const { initData, initDataUnsafe } = req.body;
 
-  // Пытаемся валидировать initData
   let isValid = false;
   if (initData) {
     isValid = verifyTelegramInitData(initData);
   }
 
-  // Если валидация не прошла и ALLOW_DEV=false — отказ
   if (!isValid && !ALLOW_DEV) {
     return res.status(403).json({ error: 'Invalid initData' });
   }
 
-  // Получаем tg_id из initDataUnsafe (всегда доступен в Telegram Web App)
   let tg_id = 999999;
   let user = null;
   
