@@ -90,13 +90,8 @@ server.post('/api/auth', (req, res) => {
   const { initData, initDataUnsafe } = req.body;
 
   let isValid = false;
-  if (initData) {
-    isValid = verifyTelegramInitData(initData);
-  }
-
-  if (!isValid && !ALLOW_DEV) {
-    return res.status(403).json({ error: 'Invalid initData' });
-  }
+  if (initData) isValid = verifyTelegramInitData(initData);
+  if (!isValid && !ALLOW_DEV) return res.status(403).json({ error: 'Invalid initData' });
 
   let tg_id = 999999;
   let user = null;
@@ -105,9 +100,7 @@ server.post('/api/auth', (req, res) => {
     try {
       user = typeof initDataUnsafe === 'string' ? JSON.parse(initDataUnsafe) : initDataUnsafe;
       if (user.id) tg_id = Number(user.id);
-    } catch (e) {
-      console.error('parse initDataUnsafe error:', e);
-    }
+    } catch (e) { console.error('parse initDataUnsafe error:', e); }
   } else if (initData) {
     try {
       const urlParams = new URLSearchParams(initData);
@@ -116,26 +109,16 @@ server.post('/api/auth', (req, res) => {
         user = JSON.parse(decodeURIComponent(userStr));
         if (user.id) tg_id = Number(user.id);
       }
-    } catch (e) {
-      console.error('parse initData error:', e);
-    }
+    } catch (e) { console.error('parse initData error:', e); }
   }
 
   console.log('✅ Auth success: tg_id=' + tg_id + ', valid=' + isValid + ', dev=' + ALLOW_DEV);
-
-  res.json({ 
-    token: jwt.sign({ tg_id }, JWT_SECRET, { expiresIn: '30d' }), 
-    tg_id, 
-    user,
-    dev: !isValid 
-  });
+  res.json({ token: jwt.sign({ tg_id }, JWT_SECRET, { expiresIn: '30d' }), tg_id, user, dev: !isValid });
 });
 
 server.post('/api/init', auth, ah(async (req, res) => {
   const r = await pool.query('SELECT profile FROM tg_users WHERE tg_id=$1', [req.tg_id]);
-  if (!r.rows.length) {
-    await pool.query('INSERT INTO tg_users (tg_id) VALUES ($1) ON CONFLICT DO NOTHING', [req.tg_id]);
-  }
+  if (!r.rows.length) await pool.query('INSERT INTO tg_users (tg_id) VALUES ($1) ON CONFLICT DO NOTHING', [req.tg_id]);
   res.json({ profile: r.rows[0]?.profile || null, tg_id: req.tg_id });
 }));
 
@@ -164,21 +147,12 @@ server.get('/api/feed', auth, ah(async (req, res) => {
 
 server.post('/api/swipe', auth, ah(async (req, res) => {
   const { to_tg_id, type } = req.body;
-  await pool.query(
-    'INSERT INTO tg_swipes (from_tg_id, to_tg_id, type) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
-    [req.tg_id, to_tg_id, type]
-  );
+  await pool.query('INSERT INTO tg_swipes (from_tg_id, to_tg_id, type) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING', [req.tg_id, to_tg_id, type]);
   let isM = false;
   if (type === 'like') {
-    const m = await pool.query(
-      "SELECT 1 FROM tg_swipes WHERE from_tg_id=$1 AND to_tg_id=$2 AND type='like'",
-      [to_tg_id, req.tg_id]
-    );
+    const m = await pool.query("SELECT 1 FROM tg_swipes WHERE from_tg_id=$1 AND to_tg_id=$2 AND type='like'", [to_tg_id, req.tg_id]);
     if (m.rows.length) {
-      await pool.query(
-        'INSERT INTO tg_matches (user1_tg_id, user2_tg_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',
-        [req.tg_id, to_tg_id]
-      );
+      await pool.query('INSERT INTO tg_matches (user1_tg_id, user2_tg_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [req.tg_id, to_tg_id]);
       isM = true;
     }
   }
@@ -214,10 +188,7 @@ server.post('/api/messages', auth, ah(async (req, res) => {
   const text = String(req.body.text || '').trim().slice(0, 1000);
   if (!to || !text) return res.status(400).json({ error: 'Bad message' });
   if (!(await isMatch(req.tg_id, to))) return res.status(403).json({ error: 'Not a match' });
-  const r = await pool.query(
-    'INSERT INTO tg_messages (from_tg_id, to_tg_id, text) VALUES ($1,$2,$3) RETURNING id, from_tg_id, to_tg_id, text, created_at',
-    [req.tg_id, to, text]
-  );
+  const r = await pool.query('INSERT INTO tg_messages (from_tg_id, to_tg_id, text) VALUES ($1,$2,$3) RETURNING id, from_tg_id, to_tg_id, text, created_at', [req.tg_id, to, text]);
   res.json({ message: r.rows[0] });
 }));
 
@@ -234,15 +205,12 @@ server.get('/api/unread', auth, ah(async (req, res) => {
 
 server.post('/api/seed', async (req, res) => {
   const testUsers = [
-    { tg_id: 100001, profile: { name: 'Анна', age: 25, gender: 'female', city: 'Москва', bio: 'Люблю кофе и книги', interests: ['Кофе','Книги'], photos: ['https://picsum.photos/seed/anna1/800/1000'], looking: 'all' } },
-    { tg_id: 100002, profile: { name: 'Дмитрий', age: 28, gender: 'male', city: 'Санкт-Петербург', bio: 'Фотограф', interests: ['Фото'], photos: ['https://picsum.photos/seed/dmitry1/800/1000'], looking: 'all' } },
-    { tg_id: 100003, profile: { name: 'Елена', age: 24, gender: 'female', city: 'Казань', bio: 'Танцую сальсу', interests: ['Танцы'], photos: ['https://picsum.photos/seed/elena1/800/1000'], looking: 'serious' } }
+    { tg_id: 100001, profile: { name: 'Анна', age: 25, gender: 'female', city: 'Москва', bio: 'Люблю кофе и книги', interests: ['Кофе','Книги'], photos: ['https://randomuser.me/api/portraits/women/44.jpg'], looking: 'all' } },
+    { tg_id: 100002, profile: { name: 'Дмитрий', age: 28, gender: 'male', city: 'Санкт-Петербург', bio: 'Фотограф', interests: ['Фото'], photos: ['https://randomuser.me/api/portraits/men/32.jpg'], looking: 'all' } },
+    { tg_id: 100003, profile: { name: 'Елена', age: 24, gender: 'female', city: 'Казань', bio: 'Танцую сальсу', interests: ['Танцы'], photos: ['https://randomuser.me/api/portraits/women/68.jpg'], looking: 'serious' } }
   ];
   for (const u of testUsers) {
-    await pool.query(
-      'INSERT INTO tg_users (tg_id, profile, last_active) VALUES ($1,$2,now()) ON CONFLICT (tg_id) DO UPDATE SET profile=$2',
-      [u.tg_id, JSON.stringify(u.profile)]
-    );
+    await pool.query('INSERT INTO tg_users (tg_id, profile, last_active) VALUES ($1,$2,now()) ON CONFLICT (tg_id) DO UPDATE SET profile=$2', [u.tg_id, JSON.stringify(u.profile)]);
   }
   res.json({ success: true, count: testUsers.length });
 });
