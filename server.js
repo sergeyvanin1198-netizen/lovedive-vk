@@ -57,11 +57,64 @@ function verifyTelegramInitData(initData) {
   } catch (e) { return false; }
 }
 
+// 🔑 КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: извлечение tg_id из initData/initDataUnsafe
+function extractTgId(initData, initDataUnsafe) {
+  // 1. Пробуем initDataUnsafe (всегда доступен в Telegram Web App)
+  if (initDataUnsafe) {
+    try {
+      const user = typeof initDataUnsafe === 'string' ? JSON.parse(initDataUnsafe) : initDataUnsafe;
+      if (user && user.id) {
+        const id = Number(user.id);
+        if (id > 0) {
+          console.log('✅ ID из initDataUnsafe:', id, 'username:', user.username);
+          return id;
+        }
+      }
+    } catch (e) { console.error('parse initDataUnsafe:', e); }
+  }
+
+  // 2. Пробуем распарсить user из initData (строка с параметрами)
+  if (initData) {
+    try {
+      const urlParams = new URLSearchParams(initData);
+      const userStr = urlParams.get('user');
+      if (userStr) {
+        const user = JSON.parse(decodeURIComponent(userStr));
+        if (user && user.id) {
+          const id = Number(user.id);
+          if (id > 0) {
+            console.log('✅ ID из initData.user:', id, 'username:', user.username);
+            return id;
+          }
+        }
+      }
+    } catch (e) { console.error('parse initData:', e); }
+  }
+
+  // 3. Fallback: генерируем уникальный ID на основе хэша initData (если он есть)
+  if (initData) {
+    const hash = crypto.createHash('sha256').update(initData).digest('hex').slice(0, 12);
+    const id = parseInt(hash, 16) % 1000000000;
+    console.log('⚠️ Fallback ID из хэша initData:', id);
+    return id;
+  }
+
+  // 4. Полный fallback: случайный ID (только для разработки)
+  if (ALLOW_DEV) {
+    const id = Math.floor(Math.random() * 900000000) + 100000000;
+    console.log('🆘 Случайный ID (ALLOW_DEV):', id);
+    return id;
+  }
+
+  return null;
+}
+
 function auth(req, res, next) {
   const t = (req.headers.authorization || '').replace('Bearer ', '');
   if (!t) return res.status(401).json({ error: 'No token' });
   try {
-    req.tg_id = jwt.verify(t, JWT_SECRET).tg_id;
+    const decoded = jwt.verify(t, JWT_SECRET);
+    req.tg_id = decoded.tg_id;
     next();
   } catch { res.status(401).json({ error: 'Invalid token' }); }
 }
@@ -73,44 +126,53 @@ async function isMatch(a, b) {
 
 server.get('/api/health', (req, res) => res.json({ ok: true, dev: ALLOW_DEV, hasToken: !!TELEGRAM_BOT_TOKEN, platform: 'telegram' }));
 
+// 🔑 ИСПРАВЛЕННЫЙ эндпоинт авторизации
 server.post('/api/auth', (req, res) => {
   const { initData, initDataUnsafe } = req.body;
-  let isValid = initData ? verifyTelegramInitData(initData) : false;
-  
-  if (!isValid && !ALLOW_DEV) return res.status(403).json({ error: 'Invalid initData' });
+  console.log('📥 Auth request:', {
+    hasInitData: !!initData,
+    hasInitDataUnsafe: !!initDataUnsafe,
+    initDataLength: initData?.length || 0,
+    initDataUnsafeType: typeof initDataUnsafe
+  });
 
-  let tg_id = 999999;
-  let user = null;
-  
-  if (initDataUnsafe) {
-    try {
-      user = typeof initDataUnsafe === 'string' ? JSON.parse(initDataUnsafe) : initDataUnsafe;
-      if (user.id) tg_id = Number(user.id);
-    } catch (e) {}
-  } else if (initData) {
-    try {
-      const urlParams = new URLSearchParams(initData);
-      const userStr = urlParams.get('user');
-      if (userStr) {
-        user = JSON.parse(decodeURIComponent(userStr));
-        if (user.id) tg_id = Number(user.id);
-      }
-    } catch (e) {}
+  const isValid = initData ? verifyTelegramInitData(initData) : false;
+  if (!isValid && !ALLOW_DEV) {
+    console.log('❌ Invalid initData и ALLOW_DEV=false');
+    return res.status(403).json({ error: 'Invalid initData' });
   }
 
-  res.json({ token: jwt.sign({ tg_id }, JWT_SECRET, { expiresIn: '30d' }), tg_id, user, dev: !isValid });
+  const tg_id = extractTgId(initData, initDataUnsafe);
+  if (!tg_id) {
+    console.log('❌ Не удалось извлечь tg_id');
+    return res.status(400).json({ error: 'Cannot extract user ID' });
+  }
+
+  console.log('✅ Auth success: tg_id=' + tg_id + ', valid=' + isValid);
+  res.json({
+    token: jwt.sign({ tg_id }, JWT_SECRET, { expiresIn: '30d' }),
+    tg_id,
+    dev: !isValid
+  });
 });
 
 server.post('/api/init', auth, ah(async (req, res) => {
+  console.log('📥 Init для tg_id=' + req.tg_id);
   const r = await pool.query('SELECT profile FROM tg_users WHERE tg_id=$1', [req.tg_id]);
-  if (!r.rows.length) await pool.query('INSERT INTO tg_users (tg_id) VALUES ($1) ON CONFLICT DO NOTHING', [req.tg_id]);
+  if (!r.rows.length) {
+    await pool.query('INSERT INTO tg_users (tg_id) VALUES ($1) ON CONFLICT DO NOTHING', [req.tg_id]);
+  }
   res.json({ profile: r.rows[0]?.profile || null, tg_id: req.tg_id });
 }));
 
 server.post('/api/save-profile', auth, ah(async (req, res) => {
   const profile = req.body.profile;
   if (!profile) return res.status(400).json({ error: 'No profile' });
-  await pool.query('INSERT INTO tg_users (tg_id, profile, last_active) VALUES ($1, $2, now()) ON CONFLICT (tg_id) DO UPDATE SET profile=$2, last_active=now()', [req.tg_id, JSON.stringify(profile)]);
+  console.log('💾 Save profile для tg_id=' + req.tg_id + ', name=' + profile.name);
+  await pool.query(
+    'INSERT INTO tg_users (tg_id, profile, last_active) VALUES ($1, $2, now()) ON CONFLICT (tg_id) DO UPDATE SET profile=$2, last_active=now()',
+    [req.tg_id, JSON.stringify(profile)]
+  );
   res.json({ success: true });
 }));
 
